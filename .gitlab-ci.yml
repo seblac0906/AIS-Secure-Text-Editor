@@ -1,0 +1,16 @@
+image: maven:3-eclipse-temurin-23-alpine
+
+clean:
+  script: "mvn clean -B"
+
+compile:
+  script: "mvn compile -B"
+
+test:
+  script: "mvn test -B"
+
+verify:
+  script: "mvn verify -B"
+
+install:
+  script: "mvn install -B"
