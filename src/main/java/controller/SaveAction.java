@@ -1,7 +1,7 @@
 package controller;
 
 import com.google.gson.Gson;
-import model.EncryptionService;
+import model.EncryptionHandler;
 import org.bouncycastle.util.encoders.Hex;
 import view.DialogFactory;
 import view.TextEditor;
@@ -23,7 +23,7 @@ import static view.FileChooserHelper.getJFileChooser;
  */
 public class SaveAction implements ActionListener {
     private final TextEditor textEditor;
-    private final EncryptionService encryptionService = EncryptionService.getInstance();
+    private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
     private final Gson gson = new Gson();
 
     /**
@@ -62,38 +62,38 @@ public class SaveAction implements ActionListener {
         String hashcode = null;
 
         // After the dialog, check which algorithm was chosen
-        if (encryptionService.getHash() != null) {
-            hash = encryptionService.getHash(); // Get selected hash/mac method
+        if (encryptionHandler.getHash() != null) {
+            hash = encryptionHandler.getHash(); // Get selected hash/mac method
             if (hash.equals("SHA-256")) {
                 // Apply SHA-256 hash
-                hashcode = Hex.toHexString(encryptionService.computeHash(hash, content.getBytes()));
+                hashcode = Hex.toHexString(encryptionHandler.computeHash(hash, content.getBytes()));
             } else {
                 // Apply MAC (AESCMAC or HMACSHA256)
-                byte[] salt = encryptionService.generateSalt();
-                byte[] keyBytes = encryptionService.generateKey(salt, 256);
+                byte[] salt = encryptionHandler.generateSalt();
+                byte[] keyBytes = encryptionHandler.generateKey(salt, 256);
                 macSalt = Hex.toHexString(salt);
                 SecretKey key = new SecretKeySpec(keyBytes, algorithm);
-                hashcode = Hex.toHexString(encryptionService.computeMac(hash, key, content.getBytes()));
+                hashcode = Hex.toHexString(encryptionHandler.computeMac(hash, key, content.getBytes()));
             }
         }
 
-        JsonDTO jsonDTO;
+        EncryptionData encryptionData;
         String json;
 
         // Generating the JSON-file
-        if (encryptionService.isEncrypted()) {
-            String salt = Hex.toHexString(encryptionService.getSalt());
-            String iv = Hex.toHexString(encryptionService.getIv());
-            String associatedData = encryptionService.getAssociatedData();
-            String ciphertext = Hex.toHexString(encryptionService.getCiphertext());
-            jsonDTO = new JsonDTO(null, salt, algorithm, keyLength, blockmode, padding, iv, ciphertext,
+        if (encryptionHandler.isEncrypted()) {
+            String salt = Hex.toHexString(encryptionHandler.getSalt());
+            String iv = Hex.toHexString(encryptionHandler.getIv());
+            String associatedData = encryptionHandler.getAssociatedData();
+            String ciphertext = Hex.toHexString(encryptionHandler.getCiphertext());
+            encryptionData = new EncryptionData(null, salt, algorithm, keyLength, blockmode, padding, iv, ciphertext,
                     macSalt, hash, hashcode, associatedData);
         } else {
             // Handle plain text
-            jsonDTO = new JsonDTO(content, null, null, null, null, null,
+            encryptionData = new EncryptionData(content, null, null, null, null, null,
                     null, null, macSalt, hash, hashcode, null);
         }
-        json = gson.toJson(jsonDTO);
+        json = gson.toJson(encryptionData);
 
         JFileChooser fileChooser = getJFileChooser();
 

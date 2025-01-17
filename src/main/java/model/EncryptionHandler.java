@@ -21,8 +21,8 @@ import java.security.*;
  * It supports various encryption algorithms, block modes, and padding schemes.
  * The class follows the Singleton design pattern.
  */
-public class EncryptionService {
-    private static EncryptionService instance;
+public class EncryptionHandler {
+    private static EncryptionHandler instance;
     private final SecureRandom random;
 
     private char[] keyPassword;
@@ -40,7 +40,7 @@ public class EncryptionService {
      * Private constructor for the Singleton pattern.
      * Initializes the BouncyCastle provider for cryptographic operations.
      */
-    private EncryptionService() {
+    private EncryptionHandler() {
         Security.addProvider(new BouncyCastleProvider());
         random = new SecureRandom();
     }
@@ -50,9 +50,9 @@ public class EncryptionService {
      *
      * @return The instance of the EncryptionService.
      */
-    public static EncryptionService getInstance() {
+    public static EncryptionHandler getInstance() {
         if (instance == null) {
-            instance = new EncryptionService();
+            instance = new EncryptionHandler();
         }
         return instance;
     }

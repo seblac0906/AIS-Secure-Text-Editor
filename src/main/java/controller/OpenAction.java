@@ -1,7 +1,7 @@
 package controller;
 
 import com.google.gson.Gson;
-import model.EncryptionService;
+import model.EncryptionHandler;
 import org.bouncycastle.util.encoders.Hex;
 import view.DialogFactory;
 import view.TextEditor;
@@ -23,7 +23,7 @@ import static view.FileChooserHelper.getJFileChooser;
  */
 public class OpenAction implements ActionListener {
     private final TextEditor textEditor;
-    private final EncryptionService encryptionService = EncryptionService.getInstance();
+    private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
     private final Gson gson = new Gson();
 
     /**
@@ -53,20 +53,20 @@ public class OpenAction implements ActionListener {
                     content.append(line);
                 }
 
-                JsonDTO jsonDTO = gson.fromJson(content.toString(), JsonDTO.class);
+                EncryptionData encryptionData = gson.fromJson(content.toString(), EncryptionData.class);
 
-                String plaintext = jsonDTO.plaintext();
-                String salt = jsonDTO.salt();
-                String algorithm = jsonDTO.algorithm();
-                Integer keyLength = jsonDTO.keyLength();
-                String blockmode = jsonDTO.blockmode();
-                String padding = jsonDTO.padding();
-                String iv = jsonDTO.iv();
-                String ciphertext = jsonDTO.ciphertext();
-                String macSalt = jsonDTO.macSalt();
-                String hash = jsonDTO.hash();
-                String hashcode = jsonDTO.hashcode();
-                String associatedData = jsonDTO.associatedData();
+                String plaintext = encryptionData.plaintext();
+                String salt = encryptionData.salt();
+                String algorithm = encryptionData.algorithm();
+                Integer keyLength = encryptionData.keyLength();
+                String blockmode = encryptionData.blockmode();
+                String padding = encryptionData.padding();
+                String iv = encryptionData.iv();
+                String ciphertext = encryptionData.ciphertext();
+                String macSalt = encryptionData.macSalt();
+                String hash = encryptionData.hash();
+                String hashcode = encryptionData.hashcode();
+                String associatedData = encryptionData.associatedData();
 
                 // Variable to check the digest
                 String tmpHash = null;
@@ -74,9 +74,9 @@ public class OpenAction implements ActionListener {
                 if (Objects.equals(hash, "SHA-256")) {
                     // Apply Hash (SHA-256) to check data integrity
                     if (plaintext != null) {
-                        tmpHash = Hex.toHexString(encryptionService.computeHash(hash, plaintext.getBytes()));
+                        tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, plaintext.getBytes()));
                     } else {
-                        tmpHash = Hex.toHexString(encryptionService.computeHash(hash, ciphertext.getBytes()));
+                        tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, ciphertext.getBytes()));
                     }
                 } else if (Objects.equals(hash, "AESCMAC") || Objects.equals(hash, "HMACSHA256")) {
                     // Creating a dialog for the password request
@@ -88,13 +88,13 @@ public class OpenAction implements ActionListener {
                     pdialog.setVisible(true);
 
                     // Apply MAC (AESCMAC or HMACSHA256) to check data integrity
-                    byte[] keyBytes = encryptionService.generateKey(Hex.decode(macSalt), 256);
+                    byte[] keyBytes = encryptionHandler.generateKey(Hex.decode(macSalt), 256);
                     SecretKey key = new SecretKeySpec(keyBytes, hash);
 
                     if (plaintext != null) {
-                        tmpHash = Hex.toHexString(encryptionService.computeMac(hash, key, plaintext.getBytes()));
+                        tmpHash = Hex.toHexString(encryptionHandler.computeMac(hash, key, plaintext.getBytes()));
                     } else {
-                        tmpHash = Hex.toHexString(encryptionService.computeMac(hash, key, ciphertext.getBytes()));
+                        tmpHash = Hex.toHexString(encryptionHandler.computeMac(hash, key, ciphertext.getBytes()));
                     }
                 }
 
@@ -109,11 +109,11 @@ public class OpenAction implements ActionListener {
 
                 // Sets the decryption parameters for possible decryption
                 if (ciphertext != null) {
-                    encryptionService.setSalt(Hex.decode(salt));
-                    encryptionService.setKeyLength(keyLength);
-                    encryptionService.setCipher(algorithm, blockmode, padding);
-                    encryptionService.setIv(Hex.decode(iv));
-                    encryptionService.setAssociatedData(associatedData);
+                    encryptionHandler.setSalt(Hex.decode(salt));
+                    encryptionHandler.setKeyLength(keyLength);
+                    encryptionHandler.setCipher(algorithm, blockmode, padding);
+                    encryptionHandler.setIv(Hex.decode(iv));
+                    encryptionHandler.setAssociatedData(associatedData);
                 }
 
                 // Writes the data into the textarea

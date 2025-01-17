@@ -1,6 +1,6 @@
 package controller;
 
-import model.EncryptionService;
+import model.EncryptionHandler;
 import org.bouncycastle.util.encoders.Hex;
 import view.DialogFactory;
 import view.TextEditor;
@@ -13,7 +13,7 @@ import java.util.Objects;
 
 public class EncryptAction implements ActionListener {
     private final TextEditor textEditor;
-    private final EncryptionService encryptionService = EncryptionService.getInstance();
+    private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
 
     /**
      * Constructor
@@ -47,11 +47,11 @@ public class EncryptAction implements ActionListener {
             padding = padding.replaceAll("[#.\\s]", "");
 
             // Set encryption parameters
-            encryptionService.setCipher(algorithm, blockmode, padding);
-            encryptionService.setKeyLength(keyLength);
+            encryptionHandler.setCipher(algorithm, blockmode, padding);
+            encryptionHandler.setKeyLength(keyLength);
 
             // Get the cipher instance for encryption
-            Cipher cipher = encryptionService.getCipher();
+            Cipher cipher = encryptionHandler.getCipher();
 
             // Check for CTS block size condition
             if (Objects.equals(blockmode, "CTS") && plaintext.length() < cipher.getBlockSize()) {
@@ -77,10 +77,10 @@ public class EncryptAction implements ActionListener {
             }
 
             // Encrypt the plaintext
-            byte[] ciphertext = encryptionService.encrypt(plaintext, algorithm, keyLength);
+            byte[] ciphertext = encryptionHandler.encrypt(plaintext, algorithm, keyLength);
 
             // Set the encrypted ciphertext in the encryption service
-            encryptionService.setCiphertext(ciphertext);
+            encryptionHandler.setCiphertext(ciphertext);
 
             // Display the encrypted text as hexadecimal in the text area
             textEditor.getTextArea().setText(Hex.toHexString(ciphertext));

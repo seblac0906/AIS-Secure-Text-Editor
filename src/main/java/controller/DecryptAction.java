@@ -1,6 +1,6 @@
 package controller;
 
-import model.EncryptionService;
+import model.EncryptionHandler;
 import org.bouncycastle.util.encoders.Hex;
 import view.DialogFactory;
 import view.TextEditor;
@@ -11,7 +11,7 @@ import java.awt.event.ActionListener;
 
 public class DecryptAction implements ActionListener {
     private final TextEditor textEditor;
-    private final EncryptionService encryptionService = EncryptionService.getInstance();
+    private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
 
     /**
      * Constructor
@@ -35,16 +35,16 @@ public class DecryptAction implements ActionListener {
             JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
             pdialog.setVisible(true);
 
-            byte[] salt = encryptionService.getSalt();
-            int keyLength = encryptionService.getKeyLength();
+            byte[] salt = encryptionHandler.getSalt();
+            int keyLength = encryptionHandler.getKeyLength();
 
-            byte[] key = encryptionService.generateKey(salt, keyLength);
+            byte[] key = encryptionHandler.generateKey(salt, keyLength);
 
             byte[] ciphertext = Hex.decode(textEditor.getTextArea().getText());
-            String algorithm = encryptionService.getCipher().getAlgorithm();
-            byte[] iv = encryptionService.getIv();
+            String algorithm = encryptionHandler.getCipher().getAlgorithm();
+            byte[] iv = encryptionHandler.getIv();
 
-            plaintext = encryptionService.decrypt(ciphertext, key, algorithm, iv);
+            plaintext = encryptionHandler.decrypt(ciphertext, key, algorithm, iv);
 
             textEditor.getTextArea().setText(plaintext);
         } else {

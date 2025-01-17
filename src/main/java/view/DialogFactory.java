@@ -1,6 +1,6 @@
 package view;
 
-import model.EncryptionService;
+import model.EncryptionHandler;
 
 import javax.swing.*;
 import java.awt.*;
@@ -9,7 +9,7 @@ import java.util.Objects;
 public class DialogFactory {
 
     private final TextEditor textEditor;
-    private final EncryptionService encryptionService = EncryptionService.getInstance();
+    private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
 
     public DialogFactory(TextEditor textEditor) {
         this.textEditor = textEditor;
@@ -81,9 +81,9 @@ public class DialogFactory {
             } else {
                 // Handle the input data depending on the context
                 if (isPasswordDialog) {
-                    encryptionService.setKeyPassword(input);  // For password-based key generation
+                    encryptionHandler.setKeyPassword(input);  // For password-based key generation
                 } else {
-                    encryptionService.setAssociatedData(new String(input));  // For associated data input
+                    encryptionHandler.setAssociatedData(new String(input));  // For associated data input
                 }
                 dialog.dispose(); // Close the dialog when "OK" is clicked
             }
@@ -167,9 +167,9 @@ public class DialogFactory {
                         JOptionPane.ERROR_MESSAGE);
             } else {
                 // If a password is entered, continue with the logic
-                encryptionService.setHash(hash);
+                encryptionHandler.setHash(hash);
                 if (!Objects.equals(hash, "SHA-256")) {
-                    encryptionService.setKeyPassword(password);  // Store the password for MAC
+                    encryptionHandler.setKeyPassword(password);  // Store the password for MAC
                 }
                 dialog.dispose(); // Close the dialog
             }
