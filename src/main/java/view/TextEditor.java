@@ -1,6 +1,9 @@
 package view;
 
-import controller.*;
+import controller.DecryptAction;
+import controller.EncryptAction;
+import controller.OpenAction;
+import controller.SaveAction;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 import javax.swing.*;
@@ -17,23 +20,19 @@ import java.util.Set;
 public class TextEditor extends JFrame {
     private final JTextArea textArea;
     private final JComboBox<String> cipherCombo;
-    private final JComboBox<Integer> keySizeCombo;
+    private final JComboBox<Integer> keyLengthCombo;
     private final JComboBox<String> modeCombo;
     private final JComboBox<String> paddingCombo;
-    private final JComboBox<String> hashCombo;
-    private final JComboBox<String> macCombo;
 
     String[] ciphers = {"AES", "ChaCha20"};
-    Integer[] keySizes = {128, 192, 256};
-    String[] blockmodes = {"CBC", "CTS", "CTR", "CFB", "OFB"};
+    Integer[] keyLengths = {128, 192, 256};
+    String[] blockmodes = {"CBC", "CTS", "CTR", "CFB", "OFB", "GCM", "CCM"};
     String[] paddings = {"ISO7816-4 Padding", "ISO10126-2 Padding", "PKCS#7 Padding", "TBC Padding", "X9.23 Padding", "Zero Byte Padding"};
 
-    String[] hashes = {"SHA-256"};
-    String[] macs = {"AESCMAC", "HMACSHA256"};
-
-    Set<String> streamingBlockmodes = Set.of("CTS", "CTR", "CFB", "OFB");
+    Set<String> noPaddingBlockmodes = Set.of("CTS", "CTR", "CFB", "OFB", "GCM", "CCM");
 
     private boolean wordWrap = false;
+    private boolean noPaddingAdded = false;
 
     /**
      * Constructor that initializes the user interface of the text editor.
@@ -68,53 +67,35 @@ public class TextEditor extends JFrame {
         menuFile.add(iExit);
         menuEdit.add(iWordWrap);
 
-        JPanel ppanel = new JPanel(new BorderLayout());
-        JPanel panel1 = new JPanel();
-        JPanel panel2 = new JPanel();
+        JPanel panel = new JPanel();
 
         JLabel clabel = new JLabel("Algorithm:");
         cipherCombo = new JComboBox<>(ciphers);
-        JLabel klabel = new JLabel("Key size:");
-        keySizeCombo = new JComboBox<>(keySizes);
+        JLabel kslabel = new JLabel("Key size:");
+        keyLengthCombo = new JComboBox<>(keyLengths);
         JLabel blabel = new JLabel("Blockmode:");
         modeCombo = new JComboBox<>(blockmodes);
         JLabel plabel = new JLabel("Padding:");
         paddingCombo = new JComboBox<>(paddings);
 
-        JLabel hlabel = new JLabel("Hash:");
-        hashCombo = new JComboBox<>(hashes);
-        JLabel mlabel = new JLabel("MAC:");
-        macCombo = new JComboBox<>(macs);
-
         JButton encryptButton = new JButton("Encrypt");
         JButton decryptButton = new JButton("Decrypt");
 
-        JButton hashButton = new JButton("Go!");
-        JButton macButton = new JButton("Go!");
+        panel.add(clabel);
+        panel.add(cipherCombo);
+        panel.add(kslabel);
+        panel.add(keyLengthCombo);
+        panel.add(blabel);
+        panel.add(modeCombo);
+        panel.add(plabel);
+        panel.add(paddingCombo);
+        panel.add(encryptButton);
+        panel.add(decryptButton);
 
-        panel1.add(clabel);
-        panel1.add(cipherCombo);
-        panel1.add(klabel);
-        panel1.add(keySizeCombo);
-        panel1.add(blabel);
-        panel1.add(modeCombo);
-        panel1.add(plabel);
-        panel1.add(paddingCombo);
-        panel1.add(encryptButton);
-        panel1.add(decryptButton);
+        // Add the panel to the bottom of the window
+        add(panel, BorderLayout.SOUTH);
 
-        panel2.add(hlabel);
-        panel2.add(hashCombo);
-        panel2.add(hashButton);
-        panel2.add(mlabel);
-        panel2.add(macCombo);
-        panel2.add(macButton);
-
-        ppanel.add(panel1, BorderLayout.NORTH);
-        ppanel.add(panel2, BorderLayout.SOUTH);
-
-        add(ppanel, BorderLayout.SOUTH);
-
+        // Menu item actions
         iNew.addActionListener(_ -> textArea.setText(""));
         iSave.addActionListener(new SaveAction(this));
         iOpen.addActionListener(new OpenAction(this));
@@ -140,20 +121,22 @@ public class TextEditor extends JFrame {
         });
         modeCombo.addItemListener(_ -> {
             String selectedItem = (String) modeCombo.getSelectedItem();
-            if (streamingBlockmodes.contains(selectedItem)) {
-                paddingCombo.addItem("No Padding");
-                paddingCombo.setSelectedItem("No Padding");
-                paddingCombo.setEnabled(false);
+            if (noPaddingBlockmodes.contains(selectedItem)) {
+                if (!noPaddingAdded) {
+                    paddingCombo.addItem("No Padding");
+                    paddingCombo.setSelectedItem("No Padding");
+                    paddingCombo.setEnabled(false);
+                    noPaddingAdded = true;
+                }
             } else {
                 paddingCombo.setEnabled(true);
                 paddingCombo.removeItem("No Padding");
                 paddingCombo.setSelectedItem("ISO7816-4 Padding");
+                noPaddingAdded = false;
             }
         });
         encryptButton.addActionListener(new EncryptAction(this));
         decryptButton.addActionListener(new DecryptAction(this));
-        hashButton.addActionListener(new HashAction(this));
-        macButton.addActionListener(new MacAction(this));
     }
 
     /**
@@ -192,8 +175,8 @@ public class TextEditor extends JFrame {
      *
      * @return The ComboBox object for the key lengths
      */
-    public JComboBox<Integer> getKeySizeCombo() {
-        return keySizeCombo;
+    public JComboBox<Integer> getKeyLengthCombo() {
+        return keyLengthCombo;
     }
 
     /**
@@ -212,23 +195,5 @@ public class TextEditor extends JFrame {
      */
     public JComboBox<String> getPaddingCombo() {
         return paddingCombo;
-    }
-
-    /**
-     * Returns the drop-down menu for selecting the hashing methods.
-     *
-     * @return The ComboBox object for the hashing methods
-     */
-    public JComboBox<String> getHashCombo() {
-        return hashCombo;
-    }
-
-    /**
-     * Returns the drop-down menu for selecting the MAC methods.
-     *
-     * @return The ComboBox object for the MAC methods
-     */
-    public JComboBox<String> getMacCombo() {
-        return macCombo;
     }
 }

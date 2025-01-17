@@ -1,20 +1,19 @@
 package controller;
 
-import com.google.gson.Gson;
 import model.EncryptionService;
 import org.bouncycastle.util.encoders.Hex;
+import view.DialogFactory;
 import view.TextEditor;
 
+import javax.crypto.Cipher;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.Optional;
+import java.util.Objects;
 
-/**
- * This class implements the action for encrypting text.
- */
 public class EncryptAction implements ActionListener {
     private final TextEditor textEditor;
+    private final EncryptionService encryptionService = EncryptionService.getInstance();
 
     /**
      * Constructor
@@ -26,42 +25,70 @@ public class EncryptAction implements ActionListener {
     }
 
     /**
-     * Click event for encrypting text.
-     * Encrypts the text from the text area and displays the encrypted text.
+     * Handles the encryption action when triggered by the user.
+     * It checks if the input text is empty and processes the encryption accordingly.
      *
-     * @param e The event to be processed
+     * @param e The event triggered by the user (e.g., pressing the encrypt button)
      */
     @Override
     public void actionPerformed(ActionEvent e) {
-        String plainText = textEditor.getTextArea().getText();
-        if (!plainText.isEmpty()) {
-            String cipher = (String) textEditor.getCipherCombo().getSelectedItem();
-            int keySize = (int) Optional.ofNullable(textEditor.getKeySizeCombo().getSelectedItem()).orElse(256);
-            String blockmode = (String) textEditor.getModeCombo().getSelectedItem();
-            String padding = (String) textEditor.getPaddingCombo().getSelectedItem();
+        // Get the plaintext from the text area
+        String plaintext = textEditor.getTextArea().getText();
 
-            assert padding != null;
-            padding = padding.trim().replace("#", "").replace(" ", "");
+        // Check if the text area is not empty
+        if (plaintext != null && !plaintext.trim().isEmpty()) {
+            // Get the selected algorithm and configurations from the UI
+            String algorithm = Objects.requireNonNull(textEditor.getCipherCombo().getSelectedItem()).toString();
+            Integer keyLengthObject = (Integer) textEditor.getKeyLengthCombo().getSelectedItem();
+            assert keyLengthObject != null;
+            int keyLength = keyLengthObject;
+            String blockmode = Objects.requireNonNull(textEditor.getModeCombo().getSelectedItem()).toString();
+            String padding = Objects.requireNonNull(textEditor.getPaddingCombo().getSelectedItem()).toString();
+            padding = padding.replaceAll("[#.\\s]", "");
 
-            EncryptionService encryptionService = EncryptionService.getInstance();
-            String encryptedText = encryptionService.encrypt(plainText, cipher, keySize, blockmode, padding);
+            // Set encryption parameters
+            encryptionService.setCipher(algorithm, blockmode, padding);
+            encryptionService.setKeyLength(keyLength);
 
-            if (encryptedText != null) {
-                String key = Hex.toHexString(encryptionService.getKey().getEncoded());
-                String iv = Hex.toHexString(encryptionService.getIv());
+            // Get the cipher instance for encryption
+            Cipher cipher = encryptionService.getCipher();
 
-                JsonDTO jsonDTO = new JsonDTO(cipher, blockmode, padding, key, iv, encryptedText, null,
-                        null);
-
-                Gson gson = new Gson();
-                String json = gson.toJson(jsonDTO);
-
-                SaveAction.setJson(json);
-
-                textEditor.getTextArea().setText(encryptedText);
+            // Check for CTS block size condition
+            if (Objects.equals(blockmode, "CTS") && plaintext.length() < cipher.getBlockSize()) {
+                JOptionPane.showMessageDialog(null,
+                        "For CTS mode and " + algorithm + ", the given input has to be at least "
+                                + cipher.getBlockSize() + " digits long. Please check the input and try again.",
+                        "Warning",
+                        JOptionPane.WARNING_MESSAGE);
+                return;
             }
+
+            // Create the password dialog for the encryption key
+            DialogFactory dialogFactory = new DialogFactory(textEditor);
+            String dialogTitle = "Enter a password for a key";
+            JDialog dialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
+            dialog.setVisible(true);
+
+            // Create the dialog for associated data when GCM or CCM blockmode is selected
+            if (Objects.equals(blockmode, "GCM") || Objects.equals(blockmode, "CCM")) {
+                dialogTitle = "Please enter associated data for the " + blockmode + " blockmode";
+                dialog = dialogFactory.createPasswordDialog(dialogTitle, "Associated data:", false);
+                dialog.setVisible(true);
+            }
+
+            // Encrypt the plaintext
+            byte[] ciphertext = encryptionService.encrypt(plaintext, algorithm, keyLength);
+
+            // Set the encrypted ciphertext in the encryption service
+            encryptionService.setCiphertext(ciphertext);
+
+            // Display the encrypted text as hexadecimal in the text area
+            textEditor.getTextArea().setText(Hex.toHexString(ciphertext));
         } else {
-            JOptionPane.showMessageDialog(textEditor, "Text area is empty. Nothing to encrypt.", "Warning",
+            // If the text area is empty, show a warning
+            JOptionPane.showMessageDialog(textEditor,
+                    "The text area is empty. There is nothing to encrypt.",
+                    "Warning",
                     JOptionPane.WARNING_MESSAGE);
         }
     }

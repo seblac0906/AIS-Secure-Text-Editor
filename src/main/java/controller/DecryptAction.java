@@ -1,17 +1,17 @@
 package controller;
 
 import model.EncryptionService;
+import org.bouncycastle.util.encoders.Hex;
+import view.DialogFactory;
 import view.TextEditor;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-/**
- * This class implements the action for decrypting text.
- */
 public class DecryptAction implements ActionListener {
     private final TextEditor textEditor;
+    private final EncryptionService encryptionService = EncryptionService.getInstance();
 
     /**
      * Constructor
@@ -22,20 +22,37 @@ public class DecryptAction implements ActionListener {
         this.textEditor = textEditor;
     }
 
-    /**
-     * Click event for decrypting text.
-     * Decrypts the current text in the text area and displays the plain text.
-     *
-     * @param e The event to be processed
-     */
     @Override
     public void actionPerformed(ActionEvent e) {
-        String text = textEditor.getTextArea().getText();
-        if (!text.isEmpty()) {
-            String decryptedText = EncryptionService.getInstance().decrypt();
-            textEditor.getTextArea().setText(decryptedText);
+        // Get the plaintext from the text area
+        String plaintext = textEditor.getTextArea().getText();
+
+        // Check if the text area is not empty
+        if (plaintext != null && !plaintext.trim().isEmpty()) {
+            // Creating a dialog for the password request
+            DialogFactory dialogFactory = new DialogFactory(textEditor);
+            String dialogTitle = "Enter the password for the decryption";
+            JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
+            pdialog.setVisible(true);
+
+            byte[] salt = encryptionService.getSalt();
+            int keyLength = encryptionService.getKeyLength();
+
+            byte[] key = encryptionService.generateKey(salt, keyLength);
+
+            byte[] ciphertext = Hex.decode(textEditor.getTextArea().getText());
+            String algorithm = encryptionService.getCipher().getAlgorithm();
+            byte[] iv = encryptionService.getIv();
+
+            plaintext = encryptionService.decrypt(ciphertext, key, algorithm, iv);
+
+            textEditor.getTextArea().setText(plaintext);
         } else {
-            JOptionPane.showMessageDialog(textEditor, "Text area is empty. Nothing to decrypt.", "Warning", JOptionPane.WARNING_MESSAGE);
+            // If the text area is empty, show a warning
+            JOptionPane.showMessageDialog(textEditor,
+                    "The text area is empty. There is nothing to decrypt.",
+                    "Warning",
+                    JOptionPane.WARNING_MESSAGE);
         }
     }
 }
