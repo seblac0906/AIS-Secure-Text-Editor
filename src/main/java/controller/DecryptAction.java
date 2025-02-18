@@ -9,46 +9,67 @@ import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
+/**
+ * This class handles the decryption action in the text editor.
+ * When triggered, it retrieves the encrypted data from the text area,
+ * prompts the user for the password, and then performs the decryption.
+ *
+ * @author Max Mustermann
+ */
 public class DecryptAction implements ActionListener {
     private final TextEditor textEditor;
     private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
 
     /**
-     * Constructor
+     * Constructor for the DecryptAction class.
      *
-     * @param textEditor The user interface with which the user interacts
+     * @param textEditor The user interface with which the user interacts.
      */
     public DecryptAction(TextEditor textEditor) {
         this.textEditor = textEditor;
     }
 
+    /**
+     * Handles the decryption action when triggered by the user.
+     * It retrieves the encrypted text, prompts the user for a password,
+     * generates the decryption key, and performs the decryption process.
+     *
+     * @param e The event triggered by the user (e.g., pressing the decrypt button).
+     */
     @Override
     public void actionPerformed(ActionEvent e) {
-        // Get the plaintext from the text area
-        String plaintext = textEditor.getTextArea().getText();
+        // Get the ciphertext from the text area
+        String ciphertext = textEditor.getTextArea().getText();
 
         // Check if the text area is not empty
-        if (plaintext != null && !plaintext.trim().isEmpty()) {
-            // Creating a dialog for the password request
+        if (ciphertext != null && !ciphertext.trim().isEmpty()) {
+            // Creating a dialog to request the password for decryption
             DialogFactory dialogFactory = new DialogFactory(textEditor);
             String dialogTitle = "Enter the password for the decryption";
             JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
             pdialog.setVisible(true);
 
+            // Retrieve the necessary information for decryption
             byte[] salt = encryptionHandler.getSalt();
             int keyLength = encryptionHandler.getKeyLength();
 
+            // Generate the decryption key using the password, salt, and key length
             byte[] key = encryptionHandler.generateKey(salt, keyLength);
 
-            byte[] ciphertext = Hex.decode(textEditor.getTextArea().getText());
+            // Decode the ciphertext from the text area
+            byte[] ciphertextBytes = Hex.decode(ciphertext);
+
+            // Get the algorithm and IV (Initialization Vector) used for encryption
             String algorithm = encryptionHandler.getCipher().getAlgorithm();
             byte[] iv = encryptionHandler.getIv();
 
-            plaintext = encryptionHandler.decrypt(ciphertext, key, algorithm, iv);
+            // Decrypt the ciphertext and get the plaintext
+            String plaintext = encryptionHandler.decrypt(ciphertextBytes, key, algorithm, iv);
 
+            // Set the decrypted plaintext back into the text area
             textEditor.getTextArea().setText(plaintext);
         } else {
-            // If the text area is empty, show a warning
+            // If the text area is empty, show a warning message
             JOptionPane.showMessageDialog(textEditor,
                     "The text area is empty. There is nothing to decrypt.",
                     "Warning",

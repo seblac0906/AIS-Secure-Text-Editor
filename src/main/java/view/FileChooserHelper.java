@@ -4,6 +4,13 @@ import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
 import java.io.File;
 
+/**
+ * A helper class for creating and configuring a {@link JFileChooser} instance.
+ * This class initializes a file chooser with a predefined default directory
+ * and sets a file filter to allow only JSON files or directories.
+ *
+ * @author Max Mustermann
+ */
 public class FileChooserHelper {
     public static JFileChooser getJFileChooser() {
         // Path where the file explorer should open

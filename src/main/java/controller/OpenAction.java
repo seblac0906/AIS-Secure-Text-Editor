@@ -20,6 +20,10 @@ import static view.FileChooserHelper.getJFileChooser;
 
 /**
  * This class implements the action for opening an encrypted file.
+ * It handles the process of opening the file, validating its integrity using hash or MAC,
+ * and displaying the content (either plaintext or ciphertext) in the text editor.
+ *
+ * @author Max Mustermann
  */
 public class OpenAction implements ActionListener {
     private final TextEditor textEditor;
@@ -27,32 +31,38 @@ public class OpenAction implements ActionListener {
     private final Gson gson = new Gson();
 
     /**
-     * Constructor
+     * Constructor for the OpenAction class.
      *
-     * @param textEditor The user interface with which the user interacts
+     * @param textEditor The user interface with which the user interacts.
      */
     public OpenAction(TextEditor textEditor) {
         this.textEditor = textEditor;
     }
 
     /**
-     * Click event for opening an encrypted file.
-     * Opens a file dialog and loads the content of the file into the text area.
+     * Handles the event for opening an encrypted file.
+     * It opens a file dialog, reads the content of the selected file,
+     * checks the integrity of the data using hash or MAC,
+     * and displays the content in the text area.
      *
-     * @param e The event to be processed
+     * @param e The event triggered by the user (e.g., pressing the open button).
      */
     @Override
     public void actionPerformed(ActionEvent e) {
         JFileChooser fileChooser = getJFileChooser();
 
+        // If the user selects a file to open
         if (fileChooser.showOpenDialog(textEditor) == JFileChooser.APPROVE_OPTION) {
             try (BufferedReader reader = new BufferedReader(new FileReader(fileChooser.getSelectedFile()))) {
                 StringBuilder content = new StringBuilder();
                 String line;
+
+                // Read the entire content of the file
                 while ((line = reader.readLine()) != null) {
                     content.append(line);
                 }
 
+                // Parse the content into an EncryptionData object
                 EncryptionData encryptionData = gson.fromJson(content.toString(), EncryptionData.class);
 
                 String plaintext = encryptionData.plaintext();
@@ -68,26 +78,23 @@ public class OpenAction implements ActionListener {
                 String hashcode = encryptionData.hashcode();
                 String associatedData = encryptionData.associatedData();
 
-                // Variable to check the digest
+                // Variable to check the hash value for integrity
                 String tmpHash = null;
 
+                // Check the hash or MAC to ensure data integrity
                 if (Objects.equals(hash, "SHA-256")) {
-                    // Apply Hash (SHA-256) to check data integrity
                     if (plaintext != null) {
                         tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, plaintext.getBytes()));
                     } else {
                         tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, ciphertext.getBytes()));
                     }
                 } else if (Objects.equals(hash, "AESCMAC") || Objects.equals(hash, "HMACSHA256")) {
-                    // Creating a dialog for the password request
+                    // Request password for MAC computation
                     DialogFactory dialogFactory = new DialogFactory(textEditor);
                     String dialogTitle = "Enter the password for the MAC";
                     JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
-
-                    // Show the password dialog
                     pdialog.setVisible(true);
 
-                    // Apply MAC (AESCMAC or HMACSHA256) to check data integrity
                     byte[] keyBytes = encryptionHandler.generateKey(Hex.decode(macSalt), 256);
                     SecretKey key = new SecretKeySpec(keyBytes, hash);
 
@@ -98,7 +105,7 @@ public class OpenAction implements ActionListener {
                     }
                 }
 
-                // Check if data is manipulated
+                // If the hash doesn't match, show an error and prevent further processing
                 if (hashcode != null && !hashcode.equals(tmpHash)) {
                     JOptionPane.showMessageDialog(textEditor,
                             "The file could not be opened. The data has been manipulated.",
@@ -107,7 +114,7 @@ public class OpenAction implements ActionListener {
                     return;
                 }
 
-                // Sets the decryption parameters for possible decryption
+                // Set the decryption parameters if ciphertext is present
                 if (ciphertext != null) {
                     encryptionHandler.setSalt(Hex.decode(salt));
                     encryptionHandler.setKeyLength(keyLength);
@@ -116,17 +123,16 @@ public class OpenAction implements ActionListener {
                     encryptionHandler.setAssociatedData(associatedData);
                 }
 
-                // Writes the data into the textarea
+                // Display the content (either plaintext or ciphertext) in the text area
                 textEditor.getTextArea().setText(Objects.requireNonNullElse(plaintext, ciphertext));
             } catch (IOException ex) {
-                // If there is an error opening or reading the file
+                // Show an error message if there is an issue opening or reading the file
                 JOptionPane.showMessageDialog(textEditor,
-                        "The file could not be opened. Please check if the file exists and if you have the " +
-                                "necessary permissions.",
+                        "The file could not be opened. Please check if the file exists and if you have the necessary permissions.",
                         "Error opening file",
                         JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
-                // Error processing the file (e.g., parsing errors)
+                // Handle other errors (e.g., parsing errors)
                 JOptionPane.showMessageDialog(textEditor,
                         "There was a problem processing the file. Ensure the file is in the correct format.",
                         "Error processing file",

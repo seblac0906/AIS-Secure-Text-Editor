@@ -19,7 +19,11 @@ import java.util.Objects;
 import static view.FileChooserHelper.getJFileChooser;
 
 /**
- * This class implements the action for saving an encrypted text to a file.
+ * This class implements the action for saving an encrypted text or plain text to a file.
+ * It prompts the user to select a file, then saves the encrypted content in JSON format.
+ * It also handles the computation of MAC or hash for the selected algorithm.
+ *
+ * @author Max Mustermann
  */
 public class SaveAction implements ActionListener {
     private final TextEditor textEditor;
@@ -27,22 +31,24 @@ public class SaveAction implements ActionListener {
     private final Gson gson = new Gson();
 
     /**
-     * Constructor
+     * Constructor for the SaveAction class.
      *
-     * @param textEditor The user interface with which the user interacts
+     * @param textEditor The user interface with which the user interacts.
      */
     public SaveAction(TextEditor textEditor) {
         this.textEditor = textEditor;
     }
 
     /**
-     * Click event for saving an encrypted text to a file.
-     * Opens a file dialog to choose a file and saves the JSON string.
+     * Handles the event of saving the encrypted text (or plain text) to a file.
+     * It opens a file dialog for the user to choose a location to save the file.
+     * The content is saved as a JSON string, which includes encryption metadata if applicable.
      *
-     * @param e The event to be processed
+     * @param e The event triggered by the user (e.g., pressing the save button).
      */
     @Override
     public void actionPerformed(ActionEvent e) {
+        // Get the content of the text area
         String content = textEditor.getTextArea().getText();
         String algorithm = Objects.requireNonNull(textEditor.getCipherCombo().getSelectedItem()).toString();
         Integer keyLengthObject = (Integer) textEditor.getKeyLengthCombo().getSelectedItem();
@@ -80,8 +86,9 @@ public class SaveAction implements ActionListener {
         EncryptionData encryptionData;
         String json;
 
-        // Generating the JSON-file
+        // Generating the JSON string to save
         if (encryptionHandler.isEncrypted()) {
+            // Handle encrypted content
             String salt = Hex.toHexString(encryptionHandler.getSalt());
             String iv = Hex.toHexString(encryptionHandler.getIv());
             String associatedData = encryptionHandler.getAssociatedData();
@@ -95,22 +102,26 @@ public class SaveAction implements ActionListener {
         }
         json = gson.toJson(encryptionData);
 
+        // Open a file chooser dialog for the user to select the file location
         JFileChooser fileChooser = getJFileChooser();
 
+        // If the user selects a file to save
         if (fileChooser.showSaveDialog(textEditor) == JFileChooser.APPROVE_OPTION) {
             try {
                 File selectedFile = fileChooser.getSelectedFile();
 
+                // Ensure the file has a ".json" extension
                 if (!selectedFile.getName().toLowerCase().endsWith(".json")) {
                     selectedFile = new File(selectedFile.getAbsolutePath() + ".json");
                 }
 
+                // Write the JSON content to the selected file
                 try (BufferedWriter writer = new BufferedWriter(new FileWriter(selectedFile))) {
                     String plainText = textEditor.getTextArea().getText();
                     if (!plainText.isEmpty()) {
                         writer.write(json);
                     }
-                    // Show a confirmation if the save was successful
+                    // Show a success message if the file is saved successfully
                     JOptionPane.showMessageDialog(textEditor,
                             "The file has been saved successfully.",
                             "Success",

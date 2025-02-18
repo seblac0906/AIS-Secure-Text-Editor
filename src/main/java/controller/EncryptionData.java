@@ -3,6 +3,8 @@ package controller;
 /**
  * This class represents a data object for storing JSON data.
  * It contains information about the encryption parameters and the encrypted text.
+ *
+ * @author Max Mustermann
  */
 public record EncryptionData(String plaintext, String salt, String algorithm, Integer keyLength, String blockmode,
                              String padding, String iv, String ciphertext, String macSalt, String hash, String hashcode,

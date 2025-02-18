@@ -6,15 +6,36 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.Objects;
 
+/**
+ * A factory class for creating various dialog windows used in the application.
+ * This class provides methods to create password input dialogs and hash/MAC selection dialogs.
+ * The dialogs are modal and designed to be used in conjunction with the {@link TextEditor} class.
+ *
+ * @author Max Mustermann
+ */
 public class DialogFactory {
 
     private final TextEditor textEditor;
     private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
 
+    /**
+     * Constructs a DialogFactory with a reference to the main text editor window.
+     *
+     * @param textEditor The parent window for the dialogs.
+     */
     public DialogFactory(TextEditor textEditor) {
         this.textEditor = textEditor;
     }
 
+    /**
+     * Creates a password input dialog with an optional password field.
+     * The dialog can be used for both password input and general text input, depending on the parameters.
+     *
+     * @param title            The title of the dialog.
+     * @param label            The label describing the input field (e.g., "Password:").
+     * @param isPasswordDialog If true, the input field will be a password field; otherwise, it will be a text field.
+     * @return A configured JDialog instance.
+     */
     public JDialog createPasswordDialog(String title, String label, boolean isPasswordDialog) {
         JDialog dialog = new JDialog(textEditor, title, true);
         dialog.setLayout(new BorderLayout());
@@ -55,6 +76,15 @@ public class DialogFactory {
         return dialog;
     }
 
+    /**
+     * Creates a button panel with OK and Cancel buttons for the password input dialog.
+     * The OK button validates input and forwards the entered data to the {@link EncryptionHandler}.
+     *
+     * @param inputField       The input field (password or text).
+     * @param dialog           The dialog to be closed when a button is clicked.
+     * @param isPasswordDialog If true, input is handled as a password; otherwise, as associated data.
+     * @return A JPanel containing OK and Cancel buttons.
+     */
     private JPanel getButtonPanel(JComponent inputField, JDialog dialog, boolean isPasswordDialog) {
         JPanel buttonPanel = new JPanel();
         buttonPanel.setLayout(new FlowLayout(FlowLayout.RIGHT)); // Align buttons to the right
@@ -100,6 +130,12 @@ public class DialogFactory {
         return buttonPanel;
     }
 
+    /**
+     * Creates a dialog for selecting a Hash or MAC algorithm.
+     * The dialog provides a dropdown menu with algorithm options and, if required, a password field for MAC algorithms.
+     *
+     * @return A configured JDialog instance.
+     */
     public JDialog createHashMacDialog() {
         JDialog dialog = new JDialog(textEditor, "Select Hash/MAC Algorithm", true);
         dialog.setLayout(new BorderLayout()); // Use BorderLayout for the dialog
@@ -128,7 +164,6 @@ public class DialogFactory {
 
         // Create the label and password field (for AESCMAC or HMACSHA256)
         JLabel plabel = new JLabel("Password:");
-        // Reference to the password field
         JPasswordField passwordField = new JPasswordField(25);
         passwordField.setPreferredSize(new Dimension(200, 27));
 
@@ -166,7 +201,6 @@ public class DialogFactory {
                         "Error",
                         JOptionPane.ERROR_MESSAGE);
             } else {
-                // If a password is entered, continue with the logic
                 encryptionHandler.setHash(hash);
                 if (!Objects.equals(hash, "SHA-256")) {
                     encryptionHandler.setKeyPassword(password);  // Store the password for MAC

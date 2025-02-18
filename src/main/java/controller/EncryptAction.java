@@ -11,14 +11,22 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Objects;
 
+/**
+ * This class handles the encryption action in the text editor.
+ * When triggered, it collects the user-selected encryption parameters,
+ * prompts the user for necessary inputs (e.g., password, associated data),
+ * and performs the encryption.
+ *
+ * @author Max Mustermann
+ */
 public class EncryptAction implements ActionListener {
     private final TextEditor textEditor;
     private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
 
     /**
-     * Constructor
+     * Constructor for the EncryptAction class.
      *
-     * @param textEditor The user interface with which the user interacts
+     * @param textEditor The user interface with which the user interacts.
      */
     public EncryptAction(TextEditor textEditor) {
         this.textEditor = textEditor;
@@ -26,9 +34,11 @@ public class EncryptAction implements ActionListener {
 
     /**
      * Handles the encryption action when triggered by the user.
-     * It checks if the input text is empty and processes the encryption accordingly.
+     * It checks if the input text is empty, retrieves encryption settings,
+     * prompts the user for a password and associated data (if required),
+     * and then encrypts the text.
      *
-     * @param e The event triggered by the user (e.g., pressing the encrypt button)
+     * @param e The event triggered by the user (e.g., pressing the encrypt button).
      */
     @Override
     public void actionPerformed(ActionEvent e) {
@@ -53,7 +63,10 @@ public class EncryptAction implements ActionListener {
             // Get the cipher instance for encryption
             Cipher cipher = encryptionHandler.getCipher();
 
-            // Check for CTS block size condition
+            /*
+              In Cipher Text Stealing (CTS) mode, the input length must be at least the block size.
+              If the input length is smaller than the block size, the encryption cannot proceed.
+             */
             if (Objects.equals(blockmode, "CTS") && plaintext.length() < cipher.getBlockSize()) {
                 JOptionPane.showMessageDialog(null,
                         "For CTS mode and " + algorithm + ", the given input has to be at least "
@@ -69,7 +82,10 @@ public class EncryptAction implements ActionListener {
             JDialog dialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
             dialog.setVisible(true);
 
-            // Create the dialog for associated data when GCM or CCM blockmode is selected
+            /*
+              If the selected block mode is GCM or CCM, the user must enter associated data.
+              A new dialog is shown to collect this input.
+             */
             if (Objects.equals(blockmode, "GCM") || Objects.equals(blockmode, "CCM")) {
                 dialogTitle = "Please enter associated data for the " + blockmode + " blockmode";
                 dialog = dialogFactory.createPasswordDialog(dialogTitle, "Associated data:", false);
@@ -79,13 +95,13 @@ public class EncryptAction implements ActionListener {
             // Encrypt the plaintext
             byte[] ciphertext = encryptionHandler.encrypt(plaintext, algorithm, keyLength);
 
-            // Set the encrypted ciphertext in the encryption service
+            // Store the encrypted ciphertext
             encryptionHandler.setCiphertext(ciphertext);
 
-            // Display the encrypted text as hexadecimal in the text area
+            // Display the encrypted text as a hexadecimal string in the text area
             textEditor.getTextArea().setText(Hex.toHexString(ciphertext));
         } else {
-            // If the text area is empty, show a warning
+            // If the text area is empty, show a warning message
             JOptionPane.showMessageDialog(textEditor,
                     "The text area is empty. There is nothing to encrypt.",
                     "Warning",

@@ -20,6 +20,8 @@ import java.security.*;
  * This class provides encryption and decryption services.
  * It supports various encryption algorithms, block modes, and padding schemes.
  * The class follows the Singleton design pattern.
+ *
+ * @author Max Mustermann
  */
 public class EncryptionHandler {
     private static EncryptionHandler instance;
