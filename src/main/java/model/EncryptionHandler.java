@@ -13,7 +13,6 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import javax.swing.*;
-import java.nio.charset.StandardCharsets;
 import java.security.*;
 
 /**
@@ -21,7 +20,7 @@ import java.security.*;
  * It supports various encryption algorithms, block modes, and padding schemes.
  * The class follows the Singleton design pattern.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class EncryptionHandler {
     private static EncryptionHandler instance;
@@ -62,50 +61,58 @@ public class EncryptionHandler {
     // ===================== Encryption and Decryption =====================
 
     /**
-     * Encrypts the provided plaintext using the specified encryption algorithm, block mode, and key length.
-     * This method returns the encrypted ciphertext in hexadecimal string format.
+     * Encrypts the provided plaintext using the configured encryption algorithm, block mode, and key.
+     * <p>
+     * If the encryption mode is GCM or CCM, an {@link GCMParameterSpec} is used instead of a standard IV.
+     * Additional authenticated data (AAD) is also applied in these modes.
+     * </p>
      *
-     * @param input     The plaintext to be encrypted.
-     * @param algorithm The encryption algorithm (e.g., "AES").
-     * @param keyLength The key length in bits (e.g., 256 for AES-256).
-     * @return A hexadecimal string representing the encrypted ciphertext.
+     * @param input    The plaintext data to be encrypted as a byte array.
+     * @param keyBytes The encryption key as a byte array.
+     * @param iv       The initialization vector (IV) used for encryption. In CCM mode, a nonce may be generated instead.
+     * @return The encrypted ciphertext as a byte array, or {@code null} if encryption fails.
      */
-    public byte[] encrypt(String input, String algorithm, int keyLength) {
+    public byte[] encrypt(byte[] input, byte[] keyBytes, byte[] iv) {
         try {
-            salt = generateSalt(); // Generate a random salt
+            String algorithm = getAlgorithm();
 
-            byte[] keyBytes = generateKey(salt, keyLength); // Derive the key using the salt
+            // Create a secret key from the derived key bytes
+            SecretKey key = new SecretKeySpec(keyBytes, algorithm);
 
-            SecretKey key = new SecretKeySpec(keyBytes, algorithm); // Create a secret key from the derived key bytes
+            if (!algorithm.equals("ChaCha20")) {
+                String blockmode = cipher.getAlgorithm().split("/")[1];
 
-            iv = generateIv(); // Generate an initialization vector
-
-            String blockmode = cipher.getAlgorithm().split("/")[1];
-
-            // Using the GCMParameterSpec if GCM or CCM is selected as the blockmode
-            if ("GCM".equals(blockmode) || "CCM".equals(blockmode)) {
-                GCMParameterSpec spec;
-                if ("GCM".equals(blockmode)) {
-                    spec = new GCMParameterSpec(128, iv); // GCM-specific parameter specification
-                } else {
-                    byte[] nonce = generateNonce(12); // Nonce for CCM
-                    spec = new GCMParameterSpec(128, nonce);
-                    // Saving the nonce as the iv
-                    iv = nonce;
+                // Using the GCMParameterSpec if GCM or CCM is selected as the blockmode
+                if ("GCM".equals(blockmode) || "CCM".equals(blockmode)) {
+                    GCMParameterSpec spec;
+                    if ("GCM".equals(blockmode)) {
+                        // GCM-specific parameter specification
+                        spec = new GCMParameterSpec(128, iv);
+                    } else {
+                        // Nonce for CCM
+                        byte[] nonce = generateNonce(12);
+                        spec = new GCMParameterSpec(128, nonce);
+                        // Saving the nonce as the iv
+//                    iv = nonce;
+                    }
+                    cipher.init(Cipher.ENCRYPT_MODE, key, spec);
                 }
-                cipher.init(Cipher.ENCRYPT_MODE, key, spec);
-            } else {
-                cipher.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(iv)); // Initialize the cipher for encryption
+
+                // Adding the associated data if GCM or CCM is selected as the blockmode
+                if ("GCM".equals(blockmode) || "CCM".equals(blockmode)) {
+                    // Update additional authenticated data (AAD)
+                    cipher.updateAAD(associatedData.getBytes());
+                }
             }
 
-            // Adding the associated data if GCM or CCM is selected as the blockmode
-            if ("GCM".equals(blockmode) || "CCM".equals(blockmode)) {
-                cipher.updateAAD(associatedData.getBytes()); // Update additional authenticated data (AAD)
-            }
+            // Initialize the cipher for encryption
+            cipher.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(iv));
 
-            ciphertext = cipher.doFinal(input.getBytes(StandardCharsets.UTF_8)); // Encrypt the data
+            // Encrypt the data
+            ciphertext = cipher.doFinal(input);
 
-            encrypted = true; // Mark the data as encrypted
+            // Mark the data as encrypted
+            encrypted = true;
 
             return ciphertext;
         } catch (Exception e) {
@@ -118,34 +125,46 @@ public class EncryptionHandler {
     }
 
     /**
-     * Decrypts the provided ciphertext and returns the decrypted plaintext.
+     * Decrypts the provided ciphertext using the configured encryption algorithm, block mode, and key.
+     * <p>
+     * If the encryption mode was GCM or CCM, an {@link AEADParameterSpec} is used instead of a standard IV.
+     * The method ensures that authenticated encryption modes verify the integrity of the data before returning the result.
+     * </p>
      *
-     * @param ciphertext The encrypted ciphertext to be decrypted.
-     * @param keyBytes   The byte array representing the decryption key.
-     * @param algorithm  The encryption algorithm (e.g., "AES").
-     * @param iv         The initialization vector (IV) used during encryption.
-     * @return The decrypted plaintext as a string.
+     * @param input    The encrypted ciphertext as a byte array.
+     * @param keyBytes The decryption key as a byte array.
+     * @param iv       The initialization vector (IV) that was used during encryption.
+     * @return The decrypted plaintext as a byte array, or {@code null} if decryption fails.
      */
-    public String decrypt(byte[] ciphertext, byte[] keyBytes, String algorithm, byte[] iv) {
+    public byte[] decrypt(byte[] input, byte[] keyBytes, byte[] iv) {
         try {
-            SecretKey key = new SecretKeySpec(keyBytes, algorithm); // Create a secret key for decryption
+            String algorithm = getAlgorithm();
 
-            String blockmode = cipher.getAlgorithm().split("/")[1];
+            // Create a secret key for decryption
+            SecretKey key = new SecretKeySpec(keyBytes, algorithm);
 
-            // Using the GCMParameterSpec if GCM or CCM is selected as the blockmode
-            if ("GCM".equals(blockmode) || "CCM".equals(blockmode)) {
-                AEADParameterSpec spec;
-                spec = new AEADParameterSpec(iv, 128, associatedData.getBytes()); // AEAD-specific parameter for authenticated encryption
-                cipher.init(Cipher.DECRYPT_MODE, key, spec);
-            } else {
-                cipher.init(Cipher.DECRYPT_MODE, key, new IvParameterSpec(iv)); // Initialize the cipher for decryption
+            if (!algorithm.equals("ChaCha20")) {
+                String blockmode = cipher.getAlgorithm().split("/")[1];
+
+                // Using the GCMParameterSpec if GCM or CCM is selected as the blockmode
+                if ("GCM".equals(blockmode) || "CCM".equals(blockmode)) {
+                    // AEAD-specific parameter for authenticated encryption
+                    AEADParameterSpec spec = new AEADParameterSpec(iv, 128, associatedData.getBytes());
+                    cipher.init(Cipher.DECRYPT_MODE, key, spec);
+                }
             }
 
-            byte[] plaintextBytes = cipher.doFinal(ciphertext); // Decrypt the ciphertext
+            // Initialize the cipher for decryption
+            cipher.init(Cipher.DECRYPT_MODE, key, new IvParameterSpec(iv));
 
-            encrypted = false; // Mark the data as decrypted
+            // Decrypt the ciphertext
+            byte[] plaintextBytes = cipher.doFinal(input);
 
-            return new String(plaintextBytes, StandardCharsets.UTF_8); // Return the plaintext as a string
+            // Mark the data as decrypted
+            encrypted = false;
+
+            // Return the plaintext as a byte array
+            return plaintextBytes;
         } catch (Exception e) {
             JOptionPane.showMessageDialog(null,
                     "An error occurred during decryption. Please check the encryption parameters and try again.",
@@ -259,7 +278,11 @@ public class EncryptionHandler {
      */
     public void setCipher(String algorithm, String mode, String padding) {
         try {
-            this.cipher = Cipher.getInstance(algorithm + "/" + mode + "/" + padding, "BC"); // Set the cipher instance
+            if (algorithm.equals("ChaCha20")) {
+                this.cipher = Cipher.getInstance(algorithm, "BC");
+            } else {
+                this.cipher = Cipher.getInstance(algorithm + "/" + mode + "/" + padding, "BC");
+            }
         } catch (NoSuchAlgorithmException | NoSuchPaddingException | NoSuchProviderException e) {
             throw new RuntimeException(e);
         }
@@ -272,7 +295,12 @@ public class EncryptionHandler {
      * @return A byte array containing the generated IV.
      */
     public byte[] generateIv() {
-        int blocksize = this.cipher != null ? this.cipher.getBlockSize() : 16;
+        int blocksize;
+        if (getAlgorithm().equals("ChaCha20")) {
+            blocksize = 12;
+        } else {
+            blocksize = this.cipher != null ? this.cipher.getBlockSize() : 16;
+        }
         byte[] iv = new byte[blocksize]; // Generate an IV of appropriate block size
         random.nextBytes(iv); // Populate the IV with random bytes
         return iv;
@@ -296,6 +324,22 @@ public class EncryptionHandler {
     }
 
     // ===================== Getters and Setters =====================
+
+    /**
+     * Retrieves the name of the cryptographic algorithm used by the cipher.
+     * <p>
+     * If the algorithm is "ChaCha20", it returns the full algorithm name.
+     * Otherwise, it extracts and returns the base algorithm name before any mode or padding details.
+     * </p>
+     *
+     * @return The algorithm name as a {@code String}.
+     */
+    public String getAlgorithm() {
+        if (cipher.getAlgorithm().equals("ChaCha20")) {
+            return cipher.getAlgorithm();
+        }
+        return cipher.getAlgorithm().split("/")[0];
+    }
 
     /**
      * Returns the current Cipher instance.

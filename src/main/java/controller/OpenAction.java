@@ -23,7 +23,7 @@ import static view.FileChooserHelper.getJFileChooser;
  * It handles the process of opening the file, validating its integrity using hash or MAC,
  * and displaying the content (either plaintext or ciphertext) in the text editor.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class OpenAction implements ActionListener {
     private final TextEditor textEditor;

@@ -23,7 +23,7 @@ import static view.FileChooserHelper.getJFileChooser;
  * It prompts the user to select a file, then saves the encrypted content in JSON format.
  * It also handles the computation of MAC or hash for the selected algorithm.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class SaveAction implements ActionListener {
     private final TextEditor textEditor;

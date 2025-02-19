@@ -17,7 +17,7 @@ import java.util.Set;
  * This class implements the user interface of the secure text editor.
  * It enables the insertion of text, the selection of encryption parameters and the encryption/decryption of text.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class TextEditor extends JFrame {
     private final JTextArea textArea;
@@ -114,9 +114,12 @@ public class TextEditor extends JFrame {
         });
         cipherCombo.addItemListener(_ -> {
             if (Objects.equals(cipherCombo.getSelectedItem(), "ChaCha20")) {
+                keyLengthCombo.setSelectedItem(256);
+                keyLengthCombo.setEnabled(false);
                 modeCombo.setEnabled(false);
                 paddingCombo.setEnabled(false);
             } else {
+                keyLengthCombo.setEnabled(true);
                 modeCombo.setEnabled(true);
                 paddingCombo.setEnabled(true);
             }

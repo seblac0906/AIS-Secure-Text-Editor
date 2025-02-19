@@ -9,6 +9,7 @@ import javax.crypto.Cipher;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /**
@@ -17,7 +18,7 @@ import java.util.Objects;
  * prompts the user for necessary inputs (e.g., password, associated data),
  * and performs the encryption.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class EncryptAction implements ActionListener {
     private final TextEditor textEditor;
@@ -43,10 +44,10 @@ public class EncryptAction implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         // Get the plaintext from the text area
-        String plaintext = textEditor.getTextArea().getText();
+        byte[] plaintext = textEditor.getTextArea().getText().getBytes(StandardCharsets.UTF_8);
 
         // Check if the text area is not empty
-        if (plaintext != null && !plaintext.trim().isEmpty()) {
+        if (plaintext.length != 0) {
             // Get the selected algorithm and configurations from the UI
             String algorithm = Objects.requireNonNull(textEditor.getCipherCombo().getSelectedItem()).toString();
             Integer keyLengthObject = (Integer) textEditor.getKeyLengthCombo().getSelectedItem();
@@ -67,7 +68,7 @@ public class EncryptAction implements ActionListener {
               In Cipher Text Stealing (CTS) mode, the input length must be at least the block size.
               If the input length is smaller than the block size, the encryption cannot proceed.
              */
-            if (Objects.equals(blockmode, "CTS") && plaintext.length() < cipher.getBlockSize()) {
+            if (Objects.equals(blockmode, "CTS") && plaintext.length < cipher.getBlockSize()) {
                 JOptionPane.showMessageDialog(null,
                         "For CTS mode and " + algorithm + ", the given input has to be at least "
                                 + cipher.getBlockSize() + " digits long. Please check the input and try again.",
@@ -82,6 +83,11 @@ public class EncryptAction implements ActionListener {
             JDialog dialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
             dialog.setVisible(true);
 
+            // If the password request is canceled, the entire encryption is canceled
+            if (dialogFactory.isDialogCancelled()) {
+                return;
+            }
+
             /*
               If the selected block mode is GCM or CCM, the user must enter associated data.
               A new dialog is shown to collect this input.
@@ -92,8 +98,19 @@ public class EncryptAction implements ActionListener {
                 dialog.setVisible(true);
             }
 
+            // Generate a random salt
+            byte[] salt = encryptionHandler.generateSalt();
+            encryptionHandler.setSalt(salt);
+
+            // Derive the key using the salt
+            byte[] keyBytes = encryptionHandler.generateKey(salt, keyLength);
+
+            // Generate an initialization vector
+            byte[] iv = encryptionHandler.generateIv();
+            encryptionHandler.setIv(iv);
+
             // Encrypt the plaintext
-            byte[] ciphertext = encryptionHandler.encrypt(plaintext, algorithm, keyLength);
+            byte[] ciphertext = encryptionHandler.encrypt(plaintext, keyBytes, iv);
 
             // Store the encrypted ciphertext
             encryptionHandler.setCiphertext(ciphertext);

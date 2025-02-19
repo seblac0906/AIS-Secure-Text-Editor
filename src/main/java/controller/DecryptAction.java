@@ -8,13 +8,14 @@ import view.TextEditor;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.nio.charset.StandardCharsets;
 
 /**
  * This class handles the decryption action in the text editor.
  * When triggered, it retrieves the encrypted data from the text area,
  * prompts the user for the password, and then performs the decryption.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class DecryptAction implements ActionListener {
     private final TextEditor textEditor;
@@ -43,31 +44,46 @@ public class DecryptAction implements ActionListener {
 
         // Check if the text area is not empty
         if (ciphertext != null && !ciphertext.trim().isEmpty()) {
-            // Creating a dialog to request the password for decryption
-            DialogFactory dialogFactory = new DialogFactory(textEditor);
-            String dialogTitle = "Enter the password for the decryption";
-            JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
-            pdialog.setVisible(true);
+            if (encryptionHandler.isEncrypted()) {
+                // Creating a dialog to request the password for decryption
+                DialogFactory dialogFactory = new DialogFactory(textEditor);
+                String dialogTitle = "Enter the password for the decryption";
+                JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
+                pdialog.setVisible(true);
 
-            // Retrieve the necessary information for decryption
-            byte[] salt = encryptionHandler.getSalt();
-            int keyLength = encryptionHandler.getKeyLength();
+                // If the password request is canceled, the entire decryption is canceled
+                if (dialogFactory.isDialogCancelled()) {
+                    return;
+                }
 
-            // Generate the decryption key using the password, salt, and key length
-            byte[] key = encryptionHandler.generateKey(salt, keyLength);
+                // Retrieve the necessary information for decryption
+                byte[] salt = encryptionHandler.getSalt();
+                int keyLength = encryptionHandler.getKeyLength();
 
-            // Decode the ciphertext from the text area
-            byte[] ciphertextBytes = Hex.decode(ciphertext);
+                // Generate the decryption key using the password, salt, and key length
+                byte[] key = encryptionHandler.generateKey(salt, keyLength);
 
-            // Get the algorithm and IV (Initialization Vector) used for encryption
-            String algorithm = encryptionHandler.getCipher().getAlgorithm();
-            byte[] iv = encryptionHandler.getIv();
+                // Decode the ciphertext from the text area
+                byte[] ciphertextBytes = Hex.decode(ciphertext);
 
-            // Decrypt the ciphertext and get the plaintext
-            String plaintext = encryptionHandler.decrypt(ciphertextBytes, key, algorithm, iv);
+                // Get the IV (Initialization Vector) used for encryption
+                byte[] iv = encryptionHandler.getIv();
 
-            // Set the decrypted plaintext back into the text area
-            textEditor.getTextArea().setText(plaintext);
+                // Decrypt the ciphertext and get the plaintext
+                byte[] plaintextBytes = encryptionHandler.decrypt(ciphertextBytes, key, iv);
+
+                // Convert the plain text bytes into a string
+                String plaintext = new String(plaintextBytes, StandardCharsets.UTF_8);
+
+                // Set the decrypted plaintext back into the text area
+                textEditor.getTextArea().setText(plaintext);
+            } else {
+                // If the text area is empty, show a warning message
+                JOptionPane.showMessageDialog(textEditor,
+                        "The text is not encrypted. There is nothing to decrypt.",
+                        "Warning",
+                        JOptionPane.WARNING_MESSAGE);
+            }
         } else {
             // If the text area is empty, show a warning message
             JOptionPane.showMessageDialog(textEditor,

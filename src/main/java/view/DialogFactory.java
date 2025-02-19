@@ -11,12 +11,14 @@ import java.util.Objects;
  * This class provides methods to create password input dialogs and hash/MAC selection dialogs.
  * The dialogs are modal and designed to be used in conjunction with the {@link TextEditor} class.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class DialogFactory {
 
     private final TextEditor textEditor;
     private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
+
+    private boolean dialogCancelled = false;
 
     /**
      * Constructs a DialogFactory with a reference to the main text editor window.
@@ -105,7 +107,7 @@ public class DialogFactory {
             // If the input is empty or just whitespace, show an error message
             if (input == null || input.length == 0 || new String(input).trim().isEmpty()) {
                 JOptionPane.showMessageDialog(dialog,
-                        "Please enter a value to proceed.",
+                        "Please enter a password to proceed.",
                         "Error",
                         JOptionPane.ERROR_MESSAGE);
             } else {
@@ -121,6 +123,7 @@ public class DialogFactory {
 
         // Action listener for the Cancel button
         cancelButton.addActionListener(_ -> {
+            dialogCancelled = true;
             dialog.dispose(); // Close the dialog
         });
 
@@ -225,5 +228,9 @@ public class DialogFactory {
         dialog.setLocationRelativeTo(textEditor);
 
         return dialog;
+    }
+
+    public boolean isDialogCancelled() {
+        return dialogCancelled;
     }
 }

@@ -9,7 +9,7 @@ import java.io.File;
  * This class initializes a file chooser with a predefined default directory
  * and sets a file filter to allow only JSON files or directories.
  *
- * @author Max Mustermann
+ * @author Sebastian Mustermann
  */
 public class FileChooserHelper {
     public static JFileChooser getJFileChooser() {
