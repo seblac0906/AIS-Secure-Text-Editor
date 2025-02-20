@@ -23,18 +23,38 @@ import java.security.*;
  * @author Sebastian Mustermann
  */
 public class EncryptionHandler {
+
+    // Singleton instance of the encryption handler
     private static EncryptionHandler instance;
+
+    // Secure random number generator for cryptographic operations
     private final SecureRandom random;
 
+    // Password used for key derivation
     private char[] keyPassword;
+
+    // Salt used for key derivation to increase security
     private byte[] salt;
+
+    // Length of the encryption key in bits (e.g., 128, 192, 256)
     private int keyLength;
+
+    // Cipher instance used for encryption and decryption
     private Cipher cipher;
+
+    // Initialization vector (IV) used for encryption
     private byte[] iv;
+
+    // Stores the encrypted data after encryption
     private byte[] ciphertext;
+
+    // Stores the hash algorithm used (e.g., SHA-256)
     private String hash;
+
+    // Associated data for authenticated encryption modes like GCM/CCM
     private String associatedData;
 
+    // Flag indicating whether data is currently encrypted
     private boolean encrypted = false;
 
     /**
@@ -49,7 +69,7 @@ public class EncryptionHandler {
     /**
      * Returns the Singleton instance of the EncryptionService.
      *
-     * @return The instance of the EncryptionService.
+     * @return the instance of the EncryptionService.
      */
     public static EncryptionHandler getInstance() {
         if (instance == null) {
@@ -67,10 +87,10 @@ public class EncryptionHandler {
      * Additional authenticated data (AAD) is also applied in these modes.
      * </p>
      *
-     * @param input    The plaintext data to be encrypted as a byte array.
-     * @param keyBytes The encryption key as a byte array.
-     * @param iv       The initialization vector (IV) used for encryption. In CCM mode, a nonce may be generated instead.
-     * @return The encrypted ciphertext as a byte array, or {@code null} if encryption fails.
+     * @param input    the plaintext data to be encrypted as a byte array.
+     * @param keyBytes the encryption key as a byte array.
+     * @param iv       the initialization vector (IV) used for encryption. In CCM mode, a nonce may be generated instead.
+     * @return the encrypted ciphertext as a byte array, or {@code null} if encryption fails.
      */
     public byte[] encrypt(byte[] input, byte[] keyBytes, byte[] iv) {
         try {
@@ -131,10 +151,10 @@ public class EncryptionHandler {
      * The method ensures that authenticated encryption modes verify the integrity of the data before returning the result.
      * </p>
      *
-     * @param input    The encrypted ciphertext as a byte array.
-     * @param keyBytes The decryption key as a byte array.
-     * @param iv       The initialization vector (IV) that was used during encryption.
-     * @return The decrypted plaintext as a byte array, or {@code null} if decryption fails.
+     * @param input    the encrypted ciphertext as a byte array.
+     * @param keyBytes the decryption key as a byte array.
+     * @param iv       the initialization vector (IV) that was used during encryption.
+     * @return the decrypted plaintext as a byte array, or {@code null} if decryption fails.
      */
     public byte[] decrypt(byte[] input, byte[] keyBytes, byte[] iv) {
         try {
@@ -179,9 +199,9 @@ public class EncryptionHandler {
     /**
      * Computes the hash of the provided data using the specified algorithm.
      *
-     * @param algorithm The hash algorithm (e.g., "SHA-256").
-     * @param data      The data to be hashed.
-     * @return The computed hash as a byte array.
+     * @param algorithm the hash algorithm (e.g., "SHA-256").
+     * @param data      the data to be hashed.
+     * @return the computed hash as a byte array.
      */
     public byte[] computeHash(String algorithm, byte[] data) {
         try {
@@ -195,10 +215,10 @@ public class EncryptionHandler {
     /**
      * Computes the Message Authentication Code (MAC) for the provided data using the specified algorithm and secret key.
      *
-     * @param algorithm The MAC algorithm (e.g., "HMACSHA256").
-     * @param key       The secret key used to compute the MAC.
-     * @param data      The data to compute the MAC for.
-     * @return The computed MAC as a byte array.
+     * @param algorithm the MAC algorithm (e.g., "HMACSHA256").
+     * @param key       the secret key used to compute the MAC.
+     * @param data      the data to compute the MAC for.
+     * @return the computed MAC as a byte array.
      */
     public byte[] computeMac(String algorithm, SecretKey key, byte[] data) {
         try {
@@ -220,7 +240,7 @@ public class EncryptionHandler {
      * Generates a random salt for the password-based key derivation function (PBKDF).
      * The salt is used to randomize the key derivation process.
      *
-     * @return A byte array containing the generated salt.
+     * @return a byte array containing the generated salt.
      */
     public byte[] generateSalt() {
         int blocksize = this.cipher != null ? this.cipher.getBlockSize() : 16;
@@ -233,9 +253,9 @@ public class EncryptionHandler {
      * Generates a password-based key using the SCrypt key derivation function.
      * The key is generated using the password and the provided salt.
      *
-     * @param salt      The salt to use for key derivation.
-     * @param keyLength The desired length of the generated key in bits.
-     * @return The generated key as a byte array.
+     * @param salt      the salt to use for key derivation.
+     * @param keyLength the desired length of the generated key in bits.
+     * @return the generated key as a byte array.
      */
     public byte[] generateKey(byte[] salt, int keyLength) {
         int costParameter = (int) Math.pow(2, 16); // 65536 iterations
@@ -249,13 +269,13 @@ public class EncryptionHandler {
     /**
      * Calculates a derived key using the SCrypt key derivation function from the Bouncy Castle library.
      *
-     * @param password             The password input as a character array.
-     * @param salt                 The salt value used in the key derivation.
-     * @param costParameter        The cost parameter for the derivation (e.g., 2^16).
-     * @param blocksize            The blocksize parameter for SCrypt (e.g., 8).
-     * @param parallelizationParam The parallelization factor for SCrypt (e.g., 4).
-     * @param keyLength            The desired key length in bits.
-     * @return The derived key as a byte array.
+     * @param password             the password input as a character array.
+     * @param salt                 the salt value used in the key derivation.
+     * @param costParameter        the cost parameter for the derivation (e.g., 2^16).
+     * @param blocksize            the blocksize parameter for SCrypt (e.g., 8).
+     * @param parallelizationParam the parallelization factor for SCrypt (e.g., 4).
+     * @param keyLength            the desired key length in bits.
+     * @return the derived key as a byte array.
      */
     public byte[] bcSCRYPT(char[] password, byte[] salt,
                            int costParameter, int blocksize,
@@ -271,10 +291,10 @@ public class EncryptionHandler {
     /**
      * Configures the Cipher instance with the specified algorithm, block mode, and padding scheme.
      *
-     * @param algorithm The encryption algorithm (e.g., "AES").
-     * @param mode      The block algorithm mode (e.g., "CBC").
-     * @param padding   The padding scheme (e.g., "PKCS7Padding").
-     * @throws RuntimeException If the specified algorithm, mode, or padding is invalid or unavailable.
+     * @param algorithm the encryption algorithm (e.g., "AES").
+     * @param mode      the block algorithm mode (e.g., "CBC").
+     * @param padding   the padding scheme (e.g., "PKCS7Padding").
+     * @throws RuntimeException if the specified algorithm, mode, or padding is invalid or unavailable.
      */
     public void setCipher(String algorithm, String mode, String padding) {
         try {
@@ -292,7 +312,7 @@ public class EncryptionHandler {
      * Generates an initialization vector (IV) for encryption or decryption.
      * The IV adds randomness to the encryption process to ensure identical plaintexts produce different ciphertexts.
      *
-     * @return A byte array containing the generated IV.
+     * @return a byte array containing the generated IV.
      */
     public byte[] generateIv() {
         int blocksize;
@@ -310,8 +330,8 @@ public class EncryptionHandler {
      * Generates a nonce of a specified length for authenticated encryption algorithms like GCM or CCM.
      * The length must be between 7 and 13 bytes.
      *
-     * @param nonceLength The length of the nonce to be generated (between 7 and 13 bytes).
-     * @return A byte array containing the generated nonce.
+     * @param nonceLength the length of the nonce to be generated (between 7 and 13 bytes).
+     * @return a byte array containing the generated nonce.
      */
     public byte[] generateNonce(int nonceLength) {
         if (nonceLength < 7 || nonceLength > 13) {
@@ -332,7 +352,7 @@ public class EncryptionHandler {
      * Otherwise, it extracts and returns the base algorithm name before any mode or padding details.
      * </p>
      *
-     * @return The algorithm name as a {@code String}.
+     * @return the algorithm name as a {@code String}.
      */
     public String getAlgorithm() {
         if (cipher.getAlgorithm().equals("ChaCha20")) {
@@ -344,7 +364,7 @@ public class EncryptionHandler {
     /**
      * Returns the current Cipher instance.
      *
-     * @return The Cipher instance.
+     * @return the Cipher instance.
      */
     public Cipher getCipher() {
         return cipher;
@@ -353,7 +373,7 @@ public class EncryptionHandler {
     /**
      * Returns the current salt used in encryption.
      *
-     * @return The salt as a byte array.
+     * @return the salt as a byte array.
      */
     public byte[] getSalt() {
         return salt;
@@ -362,7 +382,7 @@ public class EncryptionHandler {
     /**
      * Sets the salt.
      *
-     * @param salt The salt.
+     * @param salt the salt as a byte array.
      */
     public void setSalt(byte[] salt) {
         this.salt = salt;
@@ -371,7 +391,7 @@ public class EncryptionHandler {
     /**
      * Returns the current initialization vector (IV) used in encryption.
      *
-     * @return The IV as a byte array.
+     * @return the IV as a byte array.
      */
     public byte[] getIv() {
         return iv;
@@ -380,7 +400,7 @@ public class EncryptionHandler {
     /**
      * Sets the initialization vector (IV).
      *
-     * @param iv The initialization vector (IV).
+     * @param iv the initialization vector (IV) as a byte array.
      */
     public void setIv(byte[] iv) {
         this.iv = iv;
@@ -389,7 +409,7 @@ public class EncryptionHandler {
     /**
      * Sets the password to be used for key derivation.
      *
-     * @param keyPassword The password as a character array.
+     * @param keyPassword the password as a character array.
      */
     public void setKeyPassword(char[] keyPassword) {
         this.keyPassword = keyPassword;
@@ -398,16 +418,16 @@ public class EncryptionHandler {
     /**
      * Returns the current Hash, MAC or Signature algorithm.
      *
-     * @return The current Hash, MAC or Signature algorithm.
+     * @return the current hash, MAC or signature algorithm.
      */
     public String getHash() {
         return hash;
     }
 
     /**
-     * Sets the Hash, MAC or Signature algorithm.
+     * Sets the hash, MAC or signature algorithm.
      *
-     * @param hash The Hash, MAC or Signature algorithm.
+     * @param hash the hash, MAC or signature algorithm.
      */
     public void setHash(String hash) {
         this.hash = hash;
@@ -417,7 +437,7 @@ public class EncryptionHandler {
      * Returns the current ciphertext.
      * The ciphertext is the encrypted data that was generated during the encryption process.
      *
-     * @return The current ciphertext as a byte array.
+     * @return the current ciphertext as a byte array.
      */
     public byte[] getCiphertext() {
         return ciphertext;
@@ -427,7 +447,7 @@ public class EncryptionHandler {
      * Sets the ciphertext.
      * This method is used to set the encrypted data (ciphertext) after encryption.
      *
-     * @param ciphertext The encrypted data as a byte array.
+     * @param ciphertext the encrypted data as a byte array.
      */
     public void setCiphertext(byte[] ciphertext) {
         this.ciphertext = ciphertext;
@@ -437,7 +457,7 @@ public class EncryptionHandler {
      * Returns the current key length.
      * The key length determines the size of the encryption key (e.g., 128, 192, 256 bits for AES).
      *
-     * @return The current key length in bits.
+     * @return the current key length (as int) in bits.
      */
     public int getKeyLength() {
         return keyLength;
@@ -448,7 +468,7 @@ public class EncryptionHandler {
      * This method sets the desired key length for encryption. The key length typically
      * depends on the encryption algorithm being used.
      *
-     * @param keyLength The desired key length in bits.
+     * @param keyLength the desired key length (as int) in bits.
      */
     public void setKeyLength(int keyLength) {
         this.keyLength = keyLength;
@@ -458,7 +478,7 @@ public class EncryptionHandler {
      * Returns whether the data is currently encrypted.
      * This method checks if the encryption process has been completed.
      *
-     * @return True if the data has been encrypted, false otherwise.
+     * @return true if the data has been encrypted, false otherwise.
      */
     public boolean isEncrypted() {
         return encrypted;
@@ -467,7 +487,7 @@ public class EncryptionHandler {
     /**
      * Returns the associated data used in encryption (if any).
      *
-     * @return The associated data as a string.
+     * @return the associated data as a String.
      */
     public String getAssociatedData() {
         return associatedData;
@@ -476,7 +496,7 @@ public class EncryptionHandler {
     /**
      * Sets the associated data for encryption (for algorithms like GCM or CCM).
      *
-     * @param associatedData The associated data to set.
+     * @param associatedData the associated data as a String.
      */
     public void setAssociatedData(String associatedData) {
         this.associatedData = associatedData;

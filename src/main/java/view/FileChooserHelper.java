@@ -15,7 +15,7 @@ public class FileChooserHelper {
     public static JFileChooser getJFileChooser() {
         // Path where the file explorer should open
         File defaultDirectory = new File("C:/Users/Sebastian/Documents/FH-Dortmund/7 . Semester/" +
-                "Fortgeschrittene Informationssicherheit (WPF)/tmp");
+                "Fortgeschrittene Informationssicherheit (WPF)/Secure Text Editor/tmp");
 
         // Initialize the file chooser
         JFileChooser fileChooser = new JFileChooser();

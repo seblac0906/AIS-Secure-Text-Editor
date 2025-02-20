@@ -134,19 +134,19 @@ public class DialogFactory {
     }
 
     /**
-     * Creates a dialog for selecting a Hash or MAC algorithm.
+     * Creates a dialog for selecting a Hash, MAC or Signature algorithm.
      * The dialog provides a dropdown menu with algorithm options and, if required, a password field for MAC algorithms.
      *
      * @return A configured JDialog instance.
      */
-    public JDialog createHashMacDialog() {
+    public JDialog createHMSDialog() {
         JDialog dialog = new JDialog(textEditor, "Select Hash/MAC Algorithm", true);
         dialog.setLayout(new BorderLayout()); // Use BorderLayout for the dialog
         dialog.setSize(400, 160); // Adjust dialog size to fit all components
 
         // Create the label and dropdown menu (JComboBox) with available algorithms
-        JLabel alabel = new JLabel("Hash/MAC function: ");
-        String[] algorithms = {"SHA-256", "AESCMAC", "HMACSHA256"};
+        JLabel alabel = new JLabel("Hash/MAC/Signature function: ");
+        String[] algorithms = {"SHA-256", "AESCMAC", "HMACSHA256", "SHA256withDSA"};
         JComboBox<String> dropdown = new JComboBox<>(algorithms);
 
         // Create a panel for the algorithm selection (center layout)
@@ -187,7 +187,7 @@ public class DialogFactory {
         dropdown.addItemListener(_ -> {
             String hash = (String) dropdown.getSelectedItem();
             // Only show the password field for "AESCMAC" or "HMACSHA256"
-            passwordPanel.setVisible(!Objects.equals(hash, "SHA-256"));
+            passwordPanel.setVisible(Objects.equals(hash, "AESCMAC") || Objects.equals(hash, "HMACSHA256"));
             dialog.revalidate(); // Update layout to reflect the changes
         });
 
@@ -196,20 +196,22 @@ public class DialogFactory {
             String hash = (String) dropdown.getSelectedItem();
 
             // Check if a password has been entered
-            char[] password = passwordField.getPassword();
-            if (!Objects.equals(hash, "SHA-256") && (password.length == 0 || new String(password).trim().isEmpty())) {
-                // If the password field is empty, show an error message
-                JOptionPane.showMessageDialog(dialog,
-                        "Please enter a password to proceed.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-            } else {
-                encryptionHandler.setHash(hash);
-                if (!Objects.equals(hash, "SHA-256")) {
-                    encryptionHandler.setKeyPassword(password);  // Store the password for MAC
+            if (Objects.equals(hash, "AESCMAC") || Objects.equals(hash, "HMACSHA256")) {
+                char[] password = passwordField.getPassword();
+                if (password.length == 0 || new String(password).trim().isEmpty()) {
+                    // If the password field is empty, show an error message
+                    JOptionPane.showMessageDialog(dialog,
+                            "Please enter a password to proceed.",
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE);
+                } else {
+                    // Store the password for MAC
+                    encryptionHandler.setKeyPassword(password);
                 }
-                dialog.dispose(); // Close the dialog
             }
+            // Setting the chosen Hash/MAC/Signature algorithm
+            encryptionHandler.setHash(hash);
+            dialog.dispose(); // Close the dialog
         });
 
         // Action listener for the Cancel button

@@ -20,20 +20,41 @@ import java.util.Set;
  * @author Sebastian Mustermann
  */
 public class TextEditor extends JFrame {
+    // Text area for user input and displaying text
     private final JTextArea textArea;
+
+    // Dropdown menu for selecting the encryption algorithm
     private final JComboBox<String> cipherCombo;
+
+    // Dropdown menu for selecting the key size
     private final JComboBox<Integer> keyLengthCombo;
+
+    // Dropdown menu for selecting the block mode
     private final JComboBox<String> modeCombo;
+
+    // Dropdown menu for selecting the padding method
     private final JComboBox<String> paddingCombo;
 
+    // Available encryption algorithms
     String[] ciphers = {"AES", "ChaCha20"};
-    Integer[] keyLengths = {128, 192, 256};
-    String[] blockmodes = {"CBC", "CTS", "CTR", "CFB", "OFB", "GCM", "CCM"};
-    String[] paddings = {"ISO7816-4 Padding", "ISO10126-2 Padding", "PKCS#7 Padding", "TBC Padding", "X9.23 Padding", "Zero Byte Padding"};
 
+    // Possible key sizes (only relevant for AES)
+    Integer[] keyLengths = {128, 192, 256};
+
+    // Block modes for block ciphers
+    String[] blockmodes = {"CBC", "CTS", "CTR", "CFB", "OFB", "GCM", "CCM"};
+
+    // Padding methods for block ciphers
+    String[] paddings = {"ISO7816-4 Padding", "ISO10126-2 Padding", "PKCS#7 Padding", "TBC Padding", "X9.23 Padding",
+            "Zero Byte Padding"};
+
+    // Block modes that do not require padding
     Set<String> noPaddingBlockmodes = Set.of("CTS", "CTR", "CFB", "OFB", "GCM", "CCM");
 
+    // Flag to track whether word wrap is enabled
     private boolean wordWrap = false;
+
+    // Flag to track whether "No Padding" has been added to the padding dropdown
     private boolean noPaddingAdded = false;
 
     /**
@@ -160,7 +181,7 @@ public class TextEditor extends JFrame {
     /**
      * Returns the text field in which the user can enter the text.
      *
-     * @return The TextArea object
+     * @return the TextArea object
      */
     public JTextArea getTextArea() {
         return textArea;
@@ -169,7 +190,7 @@ public class TextEditor extends JFrame {
     /**
      * Returns the drop-down menu for selecting the encryption algorithm.
      *
-     * @return The ComboBox object for the algorithms
+     * @return the ComboBox object for the algorithms
      */
     public JComboBox<String> getCipherCombo() {
         return cipherCombo;
@@ -178,7 +199,7 @@ public class TextEditor extends JFrame {
     /**
      * Returns the drop-down menu for selecting the key length.
      *
-     * @return The ComboBox object for the key lengths
+     * @return the ComboBox object for the key lengths
      */
     public JComboBox<Integer> getKeyLengthCombo() {
         return keyLengthCombo;
@@ -187,7 +208,7 @@ public class TextEditor extends JFrame {
     /**
      * Returns the drop-down menu for selecting the block mode.
      *
-     * @return The ComboBox object for the block modes
+     * @return the ComboBox object for the block modes
      */
     public JComboBox<String> getModeCombo() {
         return modeCombo;
@@ -196,7 +217,7 @@ public class TextEditor extends JFrame {
     /**
      * Returns the drop-down menu for selecting the padding methods.
      *
-     * @return The ComboBox object for the padding methods
+     * @return the ComboBox object for the padding methods
      */
     public JComboBox<String> getPaddingCombo() {
         return paddingCombo;

@@ -2,6 +2,7 @@ package controller;
 
 import com.google.gson.Gson;
 import model.EncryptionHandler;
+import model.SignatureHandler;
 import org.bouncycastle.util.encoders.Hex;
 import view.DialogFactory;
 import view.TextEditor;
@@ -14,6 +15,8 @@ import java.awt.event.ActionListener;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
 import java.util.Objects;
 
 import static view.FileChooserHelper.getJFileChooser;
@@ -33,7 +36,7 @@ public class SaveAction implements ActionListener {
     /**
      * Constructor for the SaveAction class.
      *
-     * @param textEditor The user interface with which the user interacts.
+     * @param textEditor the user interface with which the user interacts.
      */
     public SaveAction(TextEditor textEditor) {
         this.textEditor = textEditor;
@@ -44,7 +47,7 @@ public class SaveAction implements ActionListener {
      * It opens a file dialog for the user to choose a location to save the file.
      * The content is saved as a JSON string, which includes encryption metadata if applicable.
      *
-     * @param e The event triggered by the user (e.g., pressing the save button).
+     * @param e the event triggered by the user (e.g., pressing the save button).
      */
     @Override
     public void actionPerformed(ActionEvent e) {
@@ -58,14 +61,17 @@ public class SaveAction implements ActionListener {
         String padding = Objects.requireNonNull(textEditor.getPaddingCombo().getSelectedItem()).toString();
         padding = padding.replaceAll("[#.\\s]", "");
 
-        // Open the Hash/MAC selection dialog
+        // Open the Hash/MAC/Signature selection dialog
         DialogFactory dialogFactory = new DialogFactory(textEditor);
-        JDialog hmdialog = dialogFactory.createHashMacDialog();
-        hmdialog.setVisible(true);
+        JDialog hmsdialog = dialogFactory.createHMSDialog();
+        hmsdialog.setVisible(true);
 
         String macSalt = null;
         String hash = null;
         String hashcode = null;
+        String signature = null;
+        String signaturePublicKey = null;
+        String signaturePrivateKey = null;
 
         // After the dialog, check which algorithm was chosen
         if (encryptionHandler.getHash() != null) {
@@ -73,17 +79,29 @@ public class SaveAction implements ActionListener {
             if (hash.equals("SHA-256")) {
                 // Apply SHA-256 hash
                 hashcode = Hex.toHexString(encryptionHandler.computeHash(hash, content.getBytes()));
-            } else {
+            } else if (hash.equals("AESCMAC") || hash.equals("HMACSHA256")) {
                 // Apply MAC (AESCMAC or HMACSHA256)
                 byte[] salt = encryptionHandler.generateSalt();
                 byte[] keyBytes = encryptionHandler.generateKey(salt, 256);
                 macSalt = Hex.toHexString(salt);
                 SecretKey key = new SecretKeySpec(keyBytes, algorithm);
                 hashcode = Hex.toHexString(encryptionHandler.computeMac(hash, key, content.getBytes()));
+            } else {
+                // Apply digital signature (SHA256withDSA)
+                SignatureHandler signatureHandler = new SignatureHandler();
+                try {
+                    // Creating a key pair
+                    KeyPair keyPair = signatureHandler.generateKeyPair();
+                    signaturePublicKey = Hex.toHexString(keyPair.getPublic().getEncoded());
+                    signaturePrivateKey = Hex.toHexString(keyPair.getPrivate().getEncoded());
+                    signature = Hex.toHexString(signatureHandler.signData(content.getBytes(), keyPair.getPrivate()));
+                } catch (GeneralSecurityException ex) {
+                    throw new RuntimeException(ex);
+                }
             }
         }
 
-        EncryptionData encryptionData;
+        EncryptionDataPublic encryptionDataPublic;
         String json;
 
         // Generating the JSON string to save
@@ -93,16 +111,17 @@ public class SaveAction implements ActionListener {
             String iv = Hex.toHexString(encryptionHandler.getIv());
             String associatedData = encryptionHandler.getAssociatedData();
             String ciphertext = Hex.toHexString(encryptionHandler.getCiphertext());
-            encryptionData = new EncryptionData(null, salt, algorithm, keyLength, blockmode, padding, iv, ciphertext,
-                    macSalt, hash, hashcode, associatedData);
+            encryptionDataPublic = new EncryptionDataPublic(null, salt, algorithm, keyLength, blockmode,
+                    padding, iv, ciphertext, macSalt, hash, hashcode, associatedData, signature, signaturePublicKey);
         } else {
             // Handle plain text
-            encryptionData = new EncryptionData(content, null, null, null, null, null,
-                    null, null, macSalt, hash, hashcode, null);
+            encryptionDataPublic = new EncryptionDataPublic(content, null, null, null,
+                    null, null, null, null, macSalt, hash, hashcode, null,
+                    signature, signaturePublicKey);
         }
-        json = gson.toJson(encryptionData);
+        json = gson.toJson(encryptionDataPublic);
 
-        // Open a file chooser dialog for the user to select the file location
+        // Open a file chooser dialog for the user to select the file location for the public encryption data
         JFileChooser fileChooser = getJFileChooser();
 
         // If the user selects a file to save
@@ -117,8 +136,7 @@ public class SaveAction implements ActionListener {
 
                 // Write the JSON content to the selected file
                 try (BufferedWriter writer = new BufferedWriter(new FileWriter(selectedFile))) {
-                    String plainText = textEditor.getTextArea().getText();
-                    if (!plainText.isEmpty()) {
+                    if (!content.isEmpty()) {
                         writer.write(json);
                     }
                     // Show a success message if the file is saved successfully
@@ -132,6 +150,33 @@ public class SaveAction implements ActionListener {
                             "An error occurred while saving the file. Please try again.",
                             "Error",
                             JOptionPane.ERROR_MESSAGE);
+                }
+
+                // Only save a private file if it has been signed
+                if (signature != null && !signature.isEmpty()) {
+                    // Storage location for the private encryption data file
+                    String privateDir = System.getProperty("user.home") + "/Documents/FH-Dortmund/7 . Semester/" +
+                            "Fortgeschrittene Informationssicherheit (WPF)/Secure Text Editor/tmp/secret_data";
+                    File privateDirectory = new File(privateDir);
+
+                    // Generate file name (matching the public JSON file)
+                    File privateFile = new File(privateDirectory, selectedFile.getName().replace(".json", "_private.json"));
+
+                    // Create private encryption data
+                    EncryptionDataPrivate encryptionDataPrivate = new EncryptionDataPrivate(signaturePrivateKey);
+
+                    // Conversion to JSON
+                    json = gson.toJson(encryptionDataPrivate);
+
+                    // Save private JSON data
+                    try (BufferedWriter privateWriter = new BufferedWriter(new FileWriter(privateFile))) {
+                        privateWriter.write(json);
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(textEditor,
+                                "An error occurred while saving the private encryption data.",
+                                "Error",
+                                JOptionPane.ERROR_MESSAGE);
+                    }
                 }
             } catch (Exception ex) {
                 // Show an error message if selecting or processing the file fails

@@ -2,6 +2,7 @@ package controller;
 
 import com.google.gson.Gson;
 import model.EncryptionHandler;
+import model.SignatureHandler;
 import org.bouncycastle.util.encoders.Hex;
 import view.DialogFactory;
 import view.TextEditor;
@@ -14,6 +15,8 @@ import java.awt.event.ActionListener;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.security.PublicKey;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.Objects;
 
 import static view.FileChooserHelper.getJFileChooser;
@@ -33,7 +36,7 @@ public class OpenAction implements ActionListener {
     /**
      * Constructor for the OpenAction class.
      *
-     * @param textEditor The user interface with which the user interacts.
+     * @param textEditor the user interface with which the user interacts.
      */
     public OpenAction(TextEditor textEditor) {
         this.textEditor = textEditor;
@@ -45,7 +48,7 @@ public class OpenAction implements ActionListener {
      * checks the integrity of the data using hash or MAC,
      * and displays the content in the text area.
      *
-     * @param e The event triggered by the user (e.g., pressing the open button).
+     * @param e the event triggered by the user (e.g., pressing the open button).
      */
     @Override
     public void actionPerformed(ActionEvent e) {
@@ -63,45 +66,73 @@ public class OpenAction implements ActionListener {
                 }
 
                 // Parse the content into an EncryptionData object
-                EncryptionData encryptionData = gson.fromJson(content.toString(), EncryptionData.class);
+                EncryptionDataPublic encryptionDataPublic =
+                        gson.fromJson(content.toString(), EncryptionDataPublic.class);
 
-                String plaintext = encryptionData.plaintext();
-                String salt = encryptionData.salt();
-                String algorithm = encryptionData.algorithm();
-                Integer keyLength = encryptionData.keyLength();
-                String blockmode = encryptionData.blockmode();
-                String padding = encryptionData.padding();
-                String iv = encryptionData.iv();
-                String ciphertext = encryptionData.ciphertext();
-                String macSalt = encryptionData.macSalt();
-                String hash = encryptionData.hash();
-                String hashcode = encryptionData.hashcode();
-                String associatedData = encryptionData.associatedData();
+                String plaintext = encryptionDataPublic.plaintext();
+                String salt = encryptionDataPublic.salt();
+                String algorithm = encryptionDataPublic.algorithm();
+                Integer keyLength = encryptionDataPublic.keyLength();
+                String blockmode = encryptionDataPublic.blockmode();
+                String padding = encryptionDataPublic.padding();
+                String iv = encryptionDataPublic.iv();
+                String ciphertext = encryptionDataPublic.ciphertext();
+                String macSalt = encryptionDataPublic.macSalt();
+                String hash = encryptionDataPublic.hash();
+                String hashcode = encryptionDataPublic.hashcode();
+                String associatedData = encryptionDataPublic.associatedData();
+                String signature = encryptionDataPublic.signature();
+                String signaturePublicKey = encryptionDataPublic.signaturePublicKey();
 
-                // Variable to check the hash value for integrity
+                // Variable to check the Hash/MAC value for integrity
                 String tmpHash = null;
+                boolean validSignature = true;
 
-                // Check the hash or MAC to ensure data integrity
-                if (Objects.equals(hash, "SHA-256")) {
-                    if (plaintext != null) {
-                        tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, plaintext.getBytes()));
+                // Check whether data has been hashed, MACed or signed
+                if (hash != null) {
+                    if (Objects.equals(hash, "SHA-256")) {
+                        // Hash check
+                        // Distinction between plain text and cipher text
+                        if (plaintext != null) {
+                            tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, plaintext.getBytes()));
+                        } else {
+                            tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, ciphertext.getBytes()));
+                        }
+                    } else if (Objects.equals(hash, "AESCMAC") || Objects.equals(hash, "HMACSHA256")) {
+                        // MAC check
+                        // Request password for MAC computation
+                        DialogFactory dialogFactory = new DialogFactory(textEditor);
+                        String dialogTitle = "Enter the password for the MAC";
+                        JDialog passwordDialog =
+                                dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
+                        passwordDialog.setVisible(true);
+
+                        byte[] keyBytes = encryptionHandler.generateKey(Hex.decode(macSalt), 256);
+                        SecretKey key = new SecretKeySpec(keyBytes, hash);
+
+                        // Distinction between plain text and cipher text
+                        if (plaintext != null) {
+                            tmpHash = Hex.toHexString(encryptionHandler.computeMac(hash, key, plaintext.getBytes()));
+                        } else {
+                            tmpHash = Hex.toHexString(encryptionHandler.computeMac(hash, key, ciphertext.getBytes()));
+                        }
                     } else {
-                        tmpHash = Hex.toHexString(encryptionHandler.computeHash(hash, ciphertext.getBytes()));
-                    }
-                } else if (Objects.equals(hash, "AESCMAC") || Objects.equals(hash, "HMACSHA256")) {
-                    // Request password for MAC computation
-                    DialogFactory dialogFactory = new DialogFactory(textEditor);
-                    String dialogTitle = "Enter the password for the MAC";
-                    JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
-                    pdialog.setVisible(true);
+                        // Signature check
+                        SignatureHandler signatureHandler = new SignatureHandler();
 
-                    byte[] keyBytes = encryptionHandler.generateKey(Hex.decode(macSalt), 256);
-                    SecretKey key = new SecretKeySpec(keyBytes, hash);
+                        String signatureAlgorithm = hash.split("with")[1];
 
-                    if (plaintext != null) {
-                        tmpHash = Hex.toHexString(encryptionHandler.computeMac(hash, key, plaintext.getBytes()));
-                    } else {
-                        tmpHash = Hex.toHexString(encryptionHandler.computeMac(hash, key, ciphertext.getBytes()));
+                        X509EncodedKeySpec keySpec = new X509EncodedKeySpec(Hex.decode(signaturePublicKey), hash);
+                        PublicKey publicKey = signatureHandler.createPublicKey(signatureAlgorithm, keySpec);
+
+                        // Distinction between plain text and cipher text
+                        if (plaintext != null) {
+                            validSignature = signatureHandler.verifySignature(
+                                    plaintext.getBytes(), Hex.decode(signature), publicKey);
+                        } else {
+                            validSignature = signatureHandler.verifySignature(
+                                    ciphertext.getBytes(), Hex.decode(signature), publicKey);
+                        }
                     }
                 }
 
@@ -109,6 +140,15 @@ public class OpenAction implements ActionListener {
                 if (hashcode != null && !hashcode.equals(tmpHash)) {
                     JOptionPane.showMessageDialog(textEditor,
                             "The file could not be opened. The data has been manipulated.",
+                            "Error opening file",
+                            JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                // If the hash doesn't match, show an error and prevent further processing
+                if (!validSignature) {
+                    JOptionPane.showMessageDialog(textEditor,
+                            "The file could not be opened. The signature could not be verified.",
                             "Error opening file",
                             JOptionPane.ERROR_MESSAGE);
                     return;
@@ -128,7 +168,8 @@ public class OpenAction implements ActionListener {
             } catch (IOException ex) {
                 // Show an error message if there is an issue opening or reading the file
                 JOptionPane.showMessageDialog(textEditor,
-                        "The file could not be opened. Please check if the file exists and if you have the necessary permissions.",
+                        "The file could not be opened. Please check if the file exists and if you have the " +
+                                "necessary permissions.",
                         "Error opening file",
                         JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
