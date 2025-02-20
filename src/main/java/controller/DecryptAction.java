@@ -5,17 +5,19 @@ import org.bouncycastle.util.encoders.Hex;
 import view.DialogFactory;
 import view.TextEditor;
 
+import javax.crypto.Cipher;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 /**
  * This class handles the decryption action in the text editor.
  * When triggered, it retrieves the encrypted data from the text area,
  * prompts the user for the password, and then performs the decryption.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class DecryptAction implements ActionListener {
     private final TextEditor textEditor;
@@ -44,16 +46,29 @@ public class DecryptAction implements ActionListener {
 
         // Check if the text area is not empty
         if (ciphertext != null && !ciphertext.trim().isEmpty()) {
-            if (encryptionHandler.isEncrypted()) {
+            if (encryptionHandler.getIsEncrypted()) {
                 // Creating a dialog to request the password for decryption
                 DialogFactory dialogFactory = new DialogFactory(textEditor);
                 String dialogTitle = "Enter the password for the decryption";
-                JDialog pdialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
+                JDialog pdialog = dialogFactory.createPwAADDialog(dialogTitle, "Password:", true);
                 pdialog.setVisible(true);
 
                 // If the password request is canceled, the entire decryption is canceled
                 if (dialogFactory.isDialogCancelled()) {
                     return;
+                }
+
+                Cipher cipher = encryptionHandler.getCipher();
+
+                if(!cipher.getAlgorithm().equals("ChaCha20")) {
+                    String blockmode = cipher.getAlgorithm().split("/")[1];
+
+                    // If the selected block mode is GCM or CCM, the user must enter associated data.
+                    if (Objects.equals(blockmode, "GCM") || Objects.equals(blockmode, "CCM")) {
+                        dialogTitle = "Please enter associated data for the " + blockmode + " blockmode";
+                        JDialog dialog = dialogFactory.createPwAADDialog(dialogTitle, "Associated data:", false);
+                        dialog.setVisible(true);
+                    }
                 }
 
                 // Retrieve the necessary information for decryption

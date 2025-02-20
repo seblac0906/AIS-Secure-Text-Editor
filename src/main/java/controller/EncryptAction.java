@@ -18,7 +18,7 @@ import java.util.Objects;
  * prompts the user for necessary inputs (e.g., password, associated data),
  * and performs the encryption.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class EncryptAction implements ActionListener {
     private final TextEditor textEditor;
@@ -27,7 +27,7 @@ public class EncryptAction implements ActionListener {
     /**
      * Constructor for the EncryptAction class.
      *
-     * @param textEditor The user interface with which the user interacts.
+     * @param textEditor the user interface with which the user interacts.
      */
     public EncryptAction(TextEditor textEditor) {
         this.textEditor = textEditor;
@@ -39,7 +39,7 @@ public class EncryptAction implements ActionListener {
      * prompts the user for a password and associated data (if required),
      * and then encrypts the text.
      *
-     * @param e The event triggered by the user (e.g., pressing the encrypt button).
+     * @param e the event triggered by the user (e.g., pressing the encrypt button).
      */
     @Override
     public void actionPerformed(ActionEvent e) {
@@ -80,7 +80,7 @@ public class EncryptAction implements ActionListener {
             // Create the password dialog for the encryption key
             DialogFactory dialogFactory = new DialogFactory(textEditor);
             String dialogTitle = "Enter a password for a key";
-            JDialog dialog = dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
+            JDialog dialog = dialogFactory.createPwAADDialog(dialogTitle, "Password:", true);
             dialog.setVisible(true);
 
             // If the password request is canceled, the entire encryption is canceled
@@ -88,13 +88,10 @@ public class EncryptAction implements ActionListener {
                 return;
             }
 
-            /*
-              If the selected block mode is GCM or CCM, the user must enter associated data.
-              A new dialog is shown to collect this input.
-             */
+            // If the selected block mode is GCM or CCM, the user must enter associated data.
             if (Objects.equals(blockmode, "GCM") || Objects.equals(blockmode, "CCM")) {
                 dialogTitle = "Please enter associated data for the " + blockmode + " blockmode";
-                dialog = dialogFactory.createPasswordDialog(dialogTitle, "Associated data:", false);
+                dialog = dialogFactory.createPwAADDialog(dialogTitle, "Associated data:", false);
                 dialog.setVisible(true);
             }
 

@@ -7,7 +7,7 @@ import java.security.spec.KeySpec;
  * This class provides methods for generating and verifying digital signatures using DSA with SHA-256.
  * It also supports key pair generation and public key creation from key specifications.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class SignatureHandler {
 

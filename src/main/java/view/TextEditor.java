@@ -12,12 +12,11 @@ import java.security.Security;
 import java.util.Objects;
 import java.util.Set;
 
-
 /**
  * This class implements the user interface of the secure text editor.
  * It enables the insertion of text, the selection of encryption parameters and the encryption/decryption of text.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class TextEditor extends JFrame {
     // Text area for user input and displaying text

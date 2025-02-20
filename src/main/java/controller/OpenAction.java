@@ -26,7 +26,7 @@ import static view.FileChooserHelper.getJFileChooser;
  * It handles the process of opening the file, validating its integrity using hash or MAC,
  * and displaying the content (either plaintext or ciphertext) in the text editor.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class OpenAction implements ActionListener {
     private final TextEditor textEditor;
@@ -69,6 +69,7 @@ public class OpenAction implements ActionListener {
                 EncryptionDataPublic encryptionDataPublic =
                         gson.fromJson(content.toString(), EncryptionDataPublic.class);
 
+                // Extract all data from the JSON file
                 String plaintext = encryptionDataPublic.plaintext();
                 String salt = encryptionDataPublic.salt();
                 String algorithm = encryptionDataPublic.algorithm();
@@ -80,7 +81,6 @@ public class OpenAction implements ActionListener {
                 String macSalt = encryptionDataPublic.macSalt();
                 String hash = encryptionDataPublic.hash();
                 String hashcode = encryptionDataPublic.hashcode();
-                String associatedData = encryptionDataPublic.associatedData();
                 String signature = encryptionDataPublic.signature();
                 String signaturePublicKey = encryptionDataPublic.signaturePublicKey();
 
@@ -103,9 +103,8 @@ public class OpenAction implements ActionListener {
                         // Request password for MAC computation
                         DialogFactory dialogFactory = new DialogFactory(textEditor);
                         String dialogTitle = "Enter the password for the MAC";
-                        JDialog passwordDialog =
-                                dialogFactory.createPasswordDialog(dialogTitle, "Password:", true);
-                        passwordDialog.setVisible(true);
+                        JDialog dialog = dialogFactory.createPwAADDialog(dialogTitle, "Password:", true);
+                        dialog.setVisible(true);
 
                         byte[] keyBytes = encryptionHandler.generateKey(Hex.decode(macSalt), 256);
                         SecretKey key = new SecretKeySpec(keyBytes, hash);
@@ -160,7 +159,7 @@ public class OpenAction implements ActionListener {
                     encryptionHandler.setKeyLength(keyLength);
                     encryptionHandler.setCipher(algorithm, blockmode, padding);
                     encryptionHandler.setIv(Hex.decode(iv));
-                    encryptionHandler.setAssociatedData(associatedData);
+                    encryptionHandler.setIsEncrypted(true);
                 }
 
                 // Display the content (either plaintext or ciphertext) in the text area

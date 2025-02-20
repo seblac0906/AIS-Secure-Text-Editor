@@ -11,7 +11,7 @@ import java.util.Objects;
  * This class provides methods to create password input dialogs and hash/MAC selection dialogs.
  * The dialogs are modal and designed to be used in conjunction with the {@link TextEditor} class.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class DialogFactory {
 
@@ -23,7 +23,7 @@ public class DialogFactory {
     /**
      * Constructs a DialogFactory with a reference to the main text editor window.
      *
-     * @param textEditor The parent window for the dialogs.
+     * @param textEditor the parent window for the dialogs.
      */
     public DialogFactory(TextEditor textEditor) {
         this.textEditor = textEditor;
@@ -33,12 +33,13 @@ public class DialogFactory {
      * Creates a password input dialog with an optional password field.
      * The dialog can be used for both password input and general text input, depending on the parameters.
      *
-     * @param title            The title of the dialog.
-     * @param label            The label describing the input field (e.g., "Password:").
-     * @param isPasswordDialog If true, the input field will be a password field; otherwise, it will be a text field.
-     * @return A configured JDialog instance.
+     * @param title            the title of the dialog.
+     * @param label            the label describing the input field (e.g., "Password:").
+     * @param isPasswordDialog if {@code true}, the input field will be a password field; otherwise, it will be a text
+     *                         field.
+     * @return a configured JDialog instance.
      */
-    public JDialog createPasswordDialog(String title, String label, boolean isPasswordDialog) {
+    public JDialog createPwAADDialog(String title, String label, boolean isPasswordDialog) {
         JDialog dialog = new JDialog(textEditor, title, true);
         dialog.setLayout(new BorderLayout());
         dialog.setSize(400, 105);
@@ -82,10 +83,10 @@ public class DialogFactory {
      * Creates a button panel with OK and Cancel buttons for the password input dialog.
      * The OK button validates input and forwards the entered data to the {@link EncryptionHandler}.
      *
-     * @param inputField       The input field (password or text).
-     * @param dialog           The dialog to be closed when a button is clicked.
-     * @param isPasswordDialog If true, input is handled as a password; otherwise, as associated data.
-     * @return A JPanel containing OK and Cancel buttons.
+     * @param inputField       the input field (password or text).
+     * @param dialog           the dialog to be closed when a button is clicked.
+     * @param isPasswordDialog if {@code true}, input is handled as a password; otherwise, as associated data.
+     * @return a JPanel containing OK and Cancel buttons.
      */
     private JPanel getButtonPanel(JComponent inputField, JDialog dialog, boolean isPasswordDialog) {
         JPanel buttonPanel = new JPanel();
@@ -137,12 +138,14 @@ public class DialogFactory {
      * Creates a dialog for selecting a Hash, MAC or Signature algorithm.
      * The dialog provides a dropdown menu with algorithm options and, if required, a password field for MAC algorithms.
      *
-     * @return A configured JDialog instance.
+     * @return a configured JDialog instance.
      */
     public JDialog createHMSDialog() {
-        JDialog dialog = new JDialog(textEditor, "Select Hash/MAC Algorithm", true);
-        dialog.setLayout(new BorderLayout()); // Use BorderLayout for the dialog
-        dialog.setSize(400, 160); // Adjust dialog size to fit all components
+        JDialog dialog = new JDialog(textEditor, "Select Hash/MAC/Signature Algorithm", true);
+        // Use BorderLayout for the dialog
+        dialog.setLayout(new BorderLayout());
+        // Adjust dialog size to fit all components
+        dialog.setSize(400, 160);
 
         // Create the label and dropdown menu (JComboBox) with available algorithms
         JLabel alabel = new JLabel("Hash/MAC/Signature function: ");
@@ -232,6 +235,11 @@ public class DialogFactory {
         return dialog;
     }
 
+    /**
+     * Checks if the dialog was cancelled by the user.
+     *
+     * @return {@code true} if the dialog was cancelled, {@code false} otherwise.
+     */
     public boolean isDialogCancelled() {
         return dialogCancelled;
     }

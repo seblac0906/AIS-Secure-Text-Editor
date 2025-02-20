@@ -20,10 +20,9 @@ import java.security.*;
  * It supports various encryption algorithms, block modes, and padding schemes.
  * The class follows the Singleton design pattern.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class EncryptionHandler {
-
     // Singleton instance of the encryption handler
     private static EncryptionHandler instance;
 
@@ -99,6 +98,8 @@ public class EncryptionHandler {
             // Create a secret key from the derived key bytes
             SecretKey key = new SecretKeySpec(keyBytes, algorithm);
 
+            boolean cipherInitialized = false;
+
             if (!algorithm.equals("ChaCha20")) {
                 String blockmode = cipher.getAlgorithm().split("/")[1];
 
@@ -113,20 +114,22 @@ public class EncryptionHandler {
                         byte[] nonce = generateNonce(12);
                         spec = new GCMParameterSpec(128, nonce);
                         // Saving the nonce as the iv
-//                    iv = nonce;
+//                        iv = nonce;
                     }
                     cipher.init(Cipher.ENCRYPT_MODE, key, spec);
+                    cipherInitialized = true;
                 }
 
                 // Adding the associated data if GCM or CCM is selected as the blockmode
                 if ("GCM".equals(blockmode) || "CCM".equals(blockmode)) {
-                    // Update additional authenticated data (AAD)
                     cipher.updateAAD(associatedData.getBytes());
                 }
             }
 
-            // Initialize the cipher for encryption
-            cipher.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(iv));
+            // Initialize the cipher only if it hasn't been initialized already
+            if (!cipherInitialized) {
+                cipher.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(iv));
+            }
 
             // Encrypt the data
             ciphertext = cipher.doFinal(input);
@@ -163,6 +166,8 @@ public class EncryptionHandler {
             // Create a secret key for decryption
             SecretKey key = new SecretKeySpec(keyBytes, algorithm);
 
+            boolean cipherInitialized = false;
+
             if (!algorithm.equals("ChaCha20")) {
                 String blockmode = cipher.getAlgorithm().split("/")[1];
 
@@ -171,11 +176,14 @@ public class EncryptionHandler {
                     // AEAD-specific parameter for authenticated encryption
                     AEADParameterSpec spec = new AEADParameterSpec(iv, 128, associatedData.getBytes());
                     cipher.init(Cipher.DECRYPT_MODE, key, spec);
+                    cipherInitialized = true;
                 }
             }
 
-            // Initialize the cipher for decryption
-            cipher.init(Cipher.DECRYPT_MODE, key, new IvParameterSpec(iv));
+            // Initialize the cipher only if it hasn't been initialized already
+            if (!cipherInitialized) {
+                cipher.init(Cipher.DECRYPT_MODE, key, new IvParameterSpec(iv));
+            }
 
             // Decrypt the ciphertext
             byte[] plaintextBytes = cipher.doFinal(input);
@@ -243,9 +251,9 @@ public class EncryptionHandler {
      * @return a byte array containing the generated salt.
      */
     public byte[] generateSalt() {
-        int blocksize = this.cipher != null ? this.cipher.getBlockSize() : 16;
-        byte[] salt = new byte[blocksize]; // Generate a salt of appropriate block size
-        random.nextBytes(salt); // Populate the salt with random bytes
+        byte[] salt = new byte[23];
+        // Populate the salt array with random bytes
+        random.nextBytes(salt);
         return salt;
     }
 
@@ -478,19 +486,20 @@ public class EncryptionHandler {
      * Returns whether the data is currently encrypted.
      * This method checks if the encryption process has been completed.
      *
-     * @return true if the data has been encrypted, false otherwise.
+     * @return {@code true} if the data has been encrypted, {@code false} otherwise.
      */
-    public boolean isEncrypted() {
+    public boolean getIsEncrypted() {
         return encrypted;
     }
 
     /**
-     * Returns the associated data used in encryption (if any).
+     * Sets the encryption status of the data.
+     * This method allows updating whether the data is considered encrypted.
      *
-     * @return the associated data as a String.
+     * @param encrypted {@code true} if the data is encrypted, {@code false} otherwise.
      */
-    public String getAssociatedData() {
-        return associatedData;
+    public void setIsEncrypted(boolean encrypted) {
+        this.encrypted = encrypted;
     }
 
     /**

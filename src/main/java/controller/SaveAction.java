@@ -26,12 +26,12 @@ import static view.FileChooserHelper.getJFileChooser;
  * It prompts the user to select a file, then saves the encrypted content in JSON format.
  * It also handles the computation of MAC or hash for the selected algorithm.
  *
- * @author Sebastian Mustermann
+ * @author Sebastian Lackhoff
  */
 public class SaveAction implements ActionListener {
-    private final TextEditor textEditor;
-    private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance();
-    private final Gson gson = new Gson();
+    private final TextEditor textEditor; // The text editor UI component
+    private final EncryptionHandler encryptionHandler = EncryptionHandler.getInstance(); // Handles encryption and decryption processes
+    private final Gson gson = new Gson(); // Gson instance for JSON serialization
 
     /**
      * Constructor for the SaveAction class.
@@ -53,48 +53,53 @@ public class SaveAction implements ActionListener {
     public void actionPerformed(ActionEvent e) {
         // Get the content of the text area
         String content = textEditor.getTextArea().getText();
+        // Selected encryption algorithm
         String algorithm = Objects.requireNonNull(textEditor.getCipherCombo().getSelectedItem()).toString();
+        // Selected key length
         Integer keyLengthObject = (Integer) textEditor.getKeyLengthCombo().getSelectedItem();
         assert keyLengthObject != null;
         int keyLength = keyLengthObject;
+        // Selected block mode
         String blockmode = Objects.requireNonNull(textEditor.getModeCombo().getSelectedItem()).toString();
+        // Selected padding scheme
         String padding = Objects.requireNonNull(textEditor.getPaddingCombo().getSelectedItem()).toString();
+        // Remove invalid characters from padding name
         padding = padding.replaceAll("[#.\\s]", "");
 
-        // Open the Hash/MAC/Signature selection dialog
+        // Open the hash/MAC/signature selection dialog
         DialogFactory dialogFactory = new DialogFactory(textEditor);
         JDialog hmsdialog = dialogFactory.createHMSDialog();
         hmsdialog.setVisible(true);
 
-        String macSalt = null;
-        String hash = null;
-        String hashcode = null;
-        String signature = null;
-        String signaturePublicKey = null;
-        String signaturePrivateKey = null;
+        String macSalt = null; // Salt used for MAC calculation
+        String hash = null; // Selected hash/MAC algorithm
+        String hashcode = null; // Computed hash or MAC value
+        String signature = null; // Digital signature value
+        String signaturePublicKey = null; // Public key for signature verification
+        String signaturePrivateKey = null; // Private key for signature generation
 
         // After the dialog, check which algorithm was chosen
         if (encryptionHandler.getHash() != null) {
-            hash = encryptionHandler.getHash(); // Get selected hash/mac method
+            hash = encryptionHandler.getHash(); // Get selected hash/MAC method
             if (hash.equals("SHA-256")) {
                 // Apply SHA-256 hash
                 hashcode = Hex.toHexString(encryptionHandler.computeHash(hash, content.getBytes()));
             } else if (hash.equals("AESCMAC") || hash.equals("HMACSHA256")) {
                 // Apply MAC (AESCMAC or HMACSHA256)
-                byte[] salt = encryptionHandler.generateSalt();
-                byte[] keyBytes = encryptionHandler.generateKey(salt, 256);
+                byte[] salt = encryptionHandler.generateSalt(); // Generate salt for key derivation
+                byte[] keyBytes = encryptionHandler.generateKey(salt, 256); // Generate key using PBKDF
                 macSalt = Hex.toHexString(salt);
                 SecretKey key = new SecretKeySpec(keyBytes, algorithm);
-                hashcode = Hex.toHexString(encryptionHandler.computeMac(hash, key, content.getBytes()));
+                hashcode = Hex.toHexString(encryptionHandler.computeMac(hash, key, content.getBytes())); // Compute MAC
             } else {
                 // Apply digital signature (SHA256withDSA)
                 SignatureHandler signatureHandler = new SignatureHandler();
                 try {
                     // Creating a key pair
                     KeyPair keyPair = signatureHandler.generateKeyPair();
-                    signaturePublicKey = Hex.toHexString(keyPair.getPublic().getEncoded());
-                    signaturePrivateKey = Hex.toHexString(keyPair.getPrivate().getEncoded());
-                    signature = Hex.toHexString(signatureHandler.signData(content.getBytes(), keyPair.getPrivate()));
+                    signaturePublicKey = Hex.toHexString(keyPair.getPublic().getEncoded()); // Store public key
+                    signaturePrivateKey = Hex.toHexString(keyPair.getPrivate().getEncoded()); // Store private key
+                    signature = Hex.toHexString(signatureHandler.signData(content.getBytes(), keyPair.getPrivate())); // Generate signature
                 } catch (GeneralSecurityException ex) {
                     throw new RuntimeException(ex);
                 }
@@ -105,21 +110,25 @@ public class SaveAction implements ActionListener {
         String json;
 
         // Generating the JSON string to save
-        if (encryptionHandler.isEncrypted()) {
+        if (encryptionHandler.getIsEncrypted()) {
+            // When ChaCha20 is selected, no blockmode or padding is necessary
+            if (algorithm.equals("ChaCha20")) {
+                blockmode = null;
+                padding = null;
+            }
             // Handle encrypted content
-            String salt = Hex.toHexString(encryptionHandler.getSalt());
-            String iv = Hex.toHexString(encryptionHandler.getIv());
-            String associatedData = encryptionHandler.getAssociatedData();
-            String ciphertext = Hex.toHexString(encryptionHandler.getCiphertext());
+            String salt = Hex.toHexString(encryptionHandler.getSalt()); // Encryption salt
+            String iv = Hex.toHexString(encryptionHandler.getIv()); // Initialization vector
+            String ciphertext = Hex.toHexString(encryptionHandler.getCiphertext()); // Encrypted text
             encryptionDataPublic = new EncryptionDataPublic(null, salt, algorithm, keyLength, blockmode,
-                    padding, iv, ciphertext, macSalt, hash, hashcode, associatedData, signature, signaturePublicKey);
+                    padding, iv, ciphertext, macSalt, hash, hashcode, signature, signaturePublicKey);
         } else {
             // Handle plain text
             encryptionDataPublic = new EncryptionDataPublic(content, null, null, null,
-                    null, null, null, null, macSalt, hash, hashcode, null,
-                    signature, signaturePublicKey);
+                    null, null, null, null, macSalt, hash, hashcode, signature,
+                    signaturePublicKey);
         }
-        json = gson.toJson(encryptionDataPublic);
+        json = gson.toJson(encryptionDataPublic); // Convert encryption data to JSON
 
         // Open a file chooser dialog for the user to select the file location for the public encryption data
         JFileChooser fileChooser = getJFileChooser();
@@ -127,7 +136,7 @@ public class SaveAction implements ActionListener {
         // If the user selects a file to save
         if (fileChooser.showSaveDialog(textEditor) == JFileChooser.APPROVE_OPTION) {
             try {
-                File selectedFile = fileChooser.getSelectedFile();
+                File selectedFile = fileChooser.getSelectedFile(); // Selected file location
 
                 // Ensure the file has a ".json" extension
                 if (!selectedFile.getName().toLowerCase().endsWith(".json")) {
