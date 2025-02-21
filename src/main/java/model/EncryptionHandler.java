@@ -251,7 +251,7 @@ public class EncryptionHandler {
      * @return a byte array containing the generated salt.
      */
     public byte[] generateSalt() {
-        byte[] salt = new byte[23];
+        byte[] salt = new byte[32];
         // Populate the salt array with random bytes
         random.nextBytes(salt);
         return salt;
