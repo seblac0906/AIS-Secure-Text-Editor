@@ -164,8 +164,10 @@ public class SaveAction implements ActionListener {
                 // Only save a private file if it has been signed
                 if (signature != null && !signature.isEmpty()) {
                     // Storage location for the private encryption data file
-                    String privateDir = System.getProperty("user.home") + "/Documents/FH-Dortmund/7 . Semester/" +
-                            "Fortgeschrittene Informationssicherheit (WPF)/Secure Text Editor/tmp/secret_data";
+                    String privateDir = System.getProperty("user.home") + File.separator + "Documents" +
+                            File.separator + "FH-Dortmund" + File.separator + "7 . Semester" + File.separator +
+                            "Fortgeschrittene Informationssicherheit (WPF)" + File.separator + "Secure Text Editor" +
+                            File.separator + "tmp" + File.separator + "secret_data";
                     File privateDirectory = new File(privateDir);
 
                     // Generate file name (matching the public JSON file)
