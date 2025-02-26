@@ -15,8 +15,10 @@ class FileChooserHelperTest {
         JFileChooser fileChooser = FileChooserHelper.getJFileChooser();
 
         // Überprüfen, ob das Startverzeichnis korrekt gesetzt wurde
-        File expectedDirectory = new File("C:/Users/Sebastian/Documents/FH-Dortmund/7 . Semester/" +
-                "Fortgeschrittene Informationssicherheit (WPF)/Secure Text Editor/tmp");
+        File expectedDirectory = new File(System.getProperty("user.home") + File.separator + "Documents" +
+                File.separator + "FH-Dortmund" + File.separator + "7 . Semester" + File.separator +
+                "Fortgeschrittene Informationssicherheit (WPF)" + File.separator + "Secure Text Editor" +
+                File.separator + "tmp");
         assertEquals(expectedDirectory.getAbsolutePath(), fileChooser.getCurrentDirectory().getAbsolutePath());
 
         // Überprüfen, ob der FileFilter korrekt funktioniert

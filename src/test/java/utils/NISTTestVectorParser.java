@@ -20,7 +20,7 @@ import java.util.List;
  * and ciphertext, ensuring that only fully defined test vectors are stored.
  * </p>
  *
- * @author Max Mustermann
+ * @author Sebastian Lackhoff
  */
 
 public class NISTTestVectorParser {

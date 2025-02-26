@@ -1,5 +1,7 @@
 package model;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+
 import java.security.*;
 import java.security.spec.KeySpec;
 
@@ -10,6 +12,14 @@ import java.security.spec.KeySpec;
  * @author Sebastian Lackhoff
  */
 public class SignatureHandler {
+
+    /**
+     * Constructs a new SignatureHandler and adds the Bouncy Castle security provider
+     * to ensure support for cryptographic algorithms.
+     */
+    public SignatureHandler() {
+        Security.addProvider(new BouncyCastleProvider());
+    }
 
     /**
      * Generates a digital signature for the given data using the specified private key.
