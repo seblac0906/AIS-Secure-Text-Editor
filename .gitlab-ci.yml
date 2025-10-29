@@ -7,7 +7,8 @@ compile:
   script: "mvn compile -B"
 
 test:
-  script: "mvn test -B"
+  script:
+    - mvn test -Djava.awt.headless=true -B
 
 verify:
   script: "mvn verify -B"
