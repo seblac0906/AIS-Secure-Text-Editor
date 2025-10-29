@@ -2,6 +2,7 @@ package view;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.File;
 
 /**
@@ -37,6 +38,12 @@ public class FileChooserHelper {
                 return "JSON-Dateien (*.json)";
             }
         });
+        return fileChooser;
+    }
+
+    public static JFileChooser getJFileChooser(File startDir) {
+        JFileChooser fileChooser = new JFileChooser(startDir);
+        fileChooser.setFileFilter(new FileNameExtensionFilter("JSON files", "json"));
         return fileChooser;
     }
 }
