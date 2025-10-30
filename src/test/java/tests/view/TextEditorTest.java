@@ -3,6 +3,7 @@ package tests.view;
 import controller.DecryptAction;
 import controller.EncryptAction;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import view.TextEditor;
 
@@ -24,11 +25,13 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testTextAreaInitialization() {
         assertNotNull(textEditor.getTextArea());
     }
 
     @Test
+    @Tag("ui")
     void testCipherComboBoxInitialization() {
         JComboBox<String> cipherCombo = textEditor.getCipherCombo();
         assertNotNull(cipherCombo);
@@ -36,6 +39,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testKeyLengthComboBoxInitialization() {
         JComboBox<Integer> keyLengthCombo = textEditor.getKeyLengthCombo();
         assertNotNull(keyLengthCombo);
@@ -43,6 +47,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testModeComboBoxInitialization() {
         JComboBox<String> modeCombo = textEditor.getModeCombo();
         assertNotNull(modeCombo);
