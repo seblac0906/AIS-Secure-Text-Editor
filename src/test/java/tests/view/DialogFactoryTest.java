@@ -1,5 +1,6 @@
 package tests.view;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import view.DialogFactory;
 import view.TextEditor;
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class DialogFactoryTest {
 
     @Test
+    @Tag("ui")
     void testCreatePwAADDialog() {
         TextEditor textEditor = new TextEditor(); // Falls der Konstruktor nötig ist
         DialogFactory factory = new DialogFactory(textEditor);
@@ -25,6 +27,7 @@ class DialogFactoryTest {
     }
 
     @Test
+    @Tag("ui")
     void testCreateHMSDialog() {
         TextEditor textEditor = new TextEditor();
         DialogFactory factory = new DialogFactory(textEditor);
