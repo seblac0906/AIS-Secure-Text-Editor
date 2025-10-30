@@ -131,7 +131,7 @@ public class SaveAction implements ActionListener {
         json = gson.toJson(encryptionDataPublic); // Convert encryption data to JSON
 
         // Open a file chooser dialog for the user to select the file location for the public encryption data
-        JFileChooser fileChooser = getJFileChooser();
+        JFileChooser fileChooser = getJFileChooser(new File(System.getProperty("user.home")));
 
         // If the user selects a file to save
         if (fileChooser.showSaveDialog(textEditor) == JFileChooser.APPROVE_OPTION) {

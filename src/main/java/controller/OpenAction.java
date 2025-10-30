@@ -13,6 +13,7 @@ import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.security.PublicKey;
@@ -52,7 +53,7 @@ public class OpenAction implements ActionListener {
      */
     @Override
     public void actionPerformed(ActionEvent e) {
-        JFileChooser fileChooser = getJFileChooser();
+        JFileChooser fileChooser = getJFileChooser(new File(System.getProperty("user.home")));
 
         // If the user selects a file to open
         if (fileChooser.showOpenDialog(textEditor) == JFileChooser.APPROVE_OPTION) {
