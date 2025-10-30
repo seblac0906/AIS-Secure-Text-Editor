@@ -55,6 +55,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testPaddingComboBoxInitialization() {
         JComboBox<String> paddingCombo = textEditor.getPaddingCombo();
         assertNotNull(paddingCombo);
@@ -62,6 +63,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testEncryptionAction() {
         JButton encryptButton = new JButton();
         encryptButton.addActionListener(encryptAction);
@@ -70,6 +72,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testDecryptionAction() {
         JButton decryptButton = new JButton();
         decryptButton.addActionListener(decryptAction);
@@ -78,6 +81,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testCipherComboBoxSelection() {
         JComboBox<String> cipherCombo = textEditor.getCipherCombo();
         cipherCombo.setSelectedItem("ChaCha20");
@@ -85,6 +89,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testModeComboBoxSelection() {
         JComboBox<String> modeCombo = textEditor.getModeCombo();
         modeCombo.setSelectedItem("GCM");
@@ -92,6 +97,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testPaddingComboBoxSelection() {
         JComboBox<String> paddingCombo = textEditor.getPaddingCombo();
         paddingCombo.setSelectedItem("PKCS#7 Padding");
@@ -99,6 +105,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testKeyLengthComboBoxForChaCha20() {
         JComboBox<String> cipherCombo = textEditor.getCipherCombo();
         JComboBox<Integer> keyLengthCombo = textEditor.getKeyLengthCombo();
@@ -112,6 +119,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testPaddingForNoPaddingModes() {
         JComboBox<String> modeCombo = textEditor.getModeCombo();
         JComboBox<String> paddingCombo = textEditor.getPaddingCombo();
@@ -126,6 +134,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testWordWrapToggle() {
         JMenuBar menuBar = textEditor.getJMenuBar();
         JMenu menuEdit = menuBar.getMenu(1); // "Edit"-Menü
@@ -144,6 +153,7 @@ class TextEditorTest {
     }
 
     @Test
+    @Tag("ui")
     void testNewFileAction() {
         textEditor.getTextArea().setText("Test Content");
 
